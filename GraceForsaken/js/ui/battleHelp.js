@@ -153,6 +153,78 @@ const TUTORIAL_PAGES = {
   },
 };
 
+// ===================================================================
+// 画面のチュートリアル（初めてその画面に来た時に1度だけ出す）
+//   ・パーティ編成 … パーティの組み方／編成の保存と呼び出し／スキル振り直し
+//   ・メインメニュー … アイコンと称号
+// ===================================================================
+const MENU_GUIDE_PAGES = {
+  party: {
+    title: 'パーティの組み方',
+    body: () => [
+      '出撃する' + CONFIG.PARTY_SIZE + '人と、それぞれの立ち位置（前衛・中衛・後衛）を決める画面です。',
+      '一覧からキャラクターを選び「編成する」で加入、「編成解除」で外れます。一覧のキャラクターを編成欄へドラッグしても加入できます（スマホは長押ししてからドラッグ）。',
+      '編成欄のキャラクターをドラッグするか、選んでから「ここへ」を押すと、前衛・中衛・後衛へ動かせます。射程1のキャラクターは前衛に置かないと攻撃が届きません。',
+    ],
+  },
+  preset: {
+    title: '編成の保存と呼び出し',
+    body: () => [
+      '画面の SLOT 1〜3 に、今のパーティを3つまで保存できます。メンバーと立ち位置がまとめて保存されます。',
+      '「保存」で今のパーティをそのスロットに保存します（保存済みのスロットは上書きの確認が出ます）。',
+      '「呼び出し」で、そのスロットのパーティと立ち位置に切り替えます。ストーリー用・対戦用など、使い分けたい編成を残しておきましょう。',
+    ],
+  },
+  reroll: {
+    title: 'スキル振り直し',
+    body: () => [
+      'キャラクターは、6種のスキル候補のうち3種を習得しています。',
+      'キャラクターを選んで「スキル振り直し」を押すと、' + CONFIG.SKILL_REROLL_COST + ' Soul で候補の中から好きな3種を選び直せます。キャラクター一覧の画面からも振り直せます。',
+      '3種を選んで「確定」を押すと入れ替わります。「キャンセル」なら Soul は減りません。',
+    ],
+  },
+  profile: {
+    title: 'アイコンと称号',
+    body: () => [
+      '左上のプレイヤー名を押すと、アイコンと称号を変更できます（オプションの「アイコン・称号」からも開けます）。',
+      '「アイコン」タブでは、所持しているキャラクターの顔から選べます。「自動」にすると、パーティ編成の先頭のキャラクターになります。',
+      '「称号」タブでは、手に入れた称号をプレイヤー名の前に付けられます。アイコンと称号は、対戦相手の画面にも表示されます。',
+    ],
+  },
+};
+
+const MenuGuide = {
+  /**
+   * keys のうちまだ見ていないページを順に出す。表示済みはセーブに記録する。
+   * 他の小窓（対戦の復帰・通知など）が開いている時は出さず、次に来た時に出す。
+   */
+  show(keys, screen) {
+    const seen = Save.data.guides || (Save.data.guides = {});
+    const queue = keys.filter(k => MENU_GUIDE_PAGES[k] && !seen[k]);
+    if (!queue.length) return;
+    setTimeout(() => {
+      if (screen && !screen.isConnected) return;
+      if (document.querySelector('.overlay')) return;
+      const go = () => {
+        const k = queue.shift();
+        if (!k) return;
+        const page = MENU_GUIDE_PAGES[k];
+        seen[k] = true;
+        Save.save();
+        App.modal(close => el('div', { class: 'battle-help tutorial-page' }, [
+          el('div', { class: 'tutorial-tag', text: 'TUTORIAL' }),
+          el('h2', { text: page.title }),
+          el('div', {}, page.body().map(b => el('p', { class: 'tutorial-text', text: b }))),
+          el('div', { class: 'row end', style: 'margin-top:14px' }, [
+            el('button', { class: 'btn primary', onclick: () => { close(); go(); }, text: queue.length ? '次へ' : 'OK' }),
+          ]),
+        ]), { persistent: true });
+      };
+      go();
+    }, 400);
+  },
+};
+
 const TutorialGuide = {
   create() {
     const shown = {};

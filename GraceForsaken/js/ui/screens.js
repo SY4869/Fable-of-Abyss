@@ -179,7 +179,7 @@ const Screens = {
       extra ? el('span', { class: 'menu-extra' }, extra) : null,
     ]);
 
-    return el('div', { class: 'screen main-menu' }, [
+    const menuRoot = el('div', { class: 'screen main-menu' }, [
       hero ? el('div', { class: 'menu-hero' }, [
         standImg(hero),
       ]) : null,
@@ -227,9 +227,12 @@ const Screens = {
         el('button', { class: 'btn small ghost', 'data-se': 'cancel', text: 'タイトルへ', onclick: () => { App.stack = []; App.show(Screens.title, []); } }),
         el('a', { class: 'site-home', href: SITE_LINKS[0][1], text: 'ゲーム選択へ（SY GAMES）' }),
         el('div', { class: 'spacer' }),
-        el('span', { class: 'faint', text: 'Ver. 1.2.30' }),
+        el('span', { class: 'faint', text: 'Ver. 1.2.31' }),
       ]),
     ]);
+    // 初めてメニューに来た時: アイコンと称号の説明
+    MenuGuide.show(['profile'], menuRoot);
+    return menuRoot;
   },
 
   // =================================================================
@@ -689,7 +692,7 @@ const Screens = {
     };
     render();
 
-    return el('div', { class: 'screen' }, [
+    const partyRoot = el('div', { class: 'screen' }, [
       topbar('パーティ編成', { en: 'PARTY FORMATION' }),
       el('div', { class: 'party-layout' }, [
         leftBox,
@@ -715,6 +718,9 @@ const Screens = {
         ]),
       ]),
     ]);
+    // 初めて編成画面に来た時: パーティの組み方・編成の保存と呼び出し・スキル振り直しの説明
+    MenuGuide.show(['party', 'preset', 'reroll'], partyRoot);
+    return partyRoot;
   },
 
   // =================================================================

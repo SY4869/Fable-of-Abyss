@@ -464,7 +464,8 @@ body { background: transparent; }
 .story-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
 .story-stage { position: relative; min-height: 70vh; display: flex; align-items: flex-end; }
 .story-art {
-  position: absolute; left: 20%; bottom: 0; height: min(80vh, 760px); width: auto; max-width: none;
+  /* 欄の高さに収める（はみ出すと頭が上部の戻るボタン・「ストーリー」の文字に重なる） */
+  position: absolute; left: 20%; bottom: 0; height: min(calc(100% - 8px), 760px); width: auto; max-width: none;
   translate: calc(-100% * var(--fx, .5)) 0; filter: drop-shadow(0 0 24px rgba(0, 0, 0, .8));
 }
 .story-info { position: relative; margin-left: 40%; width: 60%; }

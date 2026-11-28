@@ -41,6 +41,7 @@ const Save = {
       obtainCount: {},         // { charId: 入手回数（ガチャの重複・ストーリーでの獲得を含む） }
       partyPresets: [null, null, null],   // { party:[charId], placement:{ charId: area } }
       redeemedCodes: [],       // 使用した認証コード（大文字。Soul の二重付与を防ぐ）
+      guides: {},              // 表示済みの画面チュートリアル { key: true }（MenuGuide）
     };
   },
 
