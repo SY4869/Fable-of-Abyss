@@ -944,6 +944,49 @@ img.art-loading { visibility: hidden; }
 .log .death { color: var(--enemy); font-weight: 600; }
 .log .win { color: #fff; font-weight: 600; text-shadow: 0 0 8px var(--glow); }
 .log .lose { color: var(--enemy); font-weight: 600; }
+/* 戦闘後の「ログ確認」 */
+.log.battle-log-view { height: min(60vh, 520px); scroll-behavior: auto; }
+.log.battle-log-view div { animation: none; }
+
+/* 勝敗の演出（リアルタイム対戦の決着） */
+.battle-ending {
+  position: fixed; inset: 0; z-index: 95;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(40, 30, 90, .55), rgba(3, 3, 10, .75) 70%);
+  animation: fade .35s ease; cursor: pointer; transition: opacity .4s ease;
+}
+.battle-ending.lose { background: radial-gradient(ellipse at center, rgba(90, 15, 30, .55), rgba(3, 3, 10, .78) 70%); }
+.battle-ending.out { opacity: 0; pointer-events: none; }
+.battle-ending .be-band {
+  width: 100%; padding: 22px 16px 18px; text-align: center;
+  background: linear-gradient(90deg, transparent, rgba(70, 50, 160, .85) 25%, rgba(70, 50, 160, .85) 75%, transparent);
+  border-top: 1px solid rgba(185, 166, 255, .7); border-bottom: 1px solid rgba(185, 166, 255, .7);
+  animation: beBand .45s cubic-bezier(.2, .9, .3, 1) both;
+}
+.battle-ending.lose .be-band {
+  background: linear-gradient(90deg, transparent, rgba(130, 20, 45, .85) 25%, rgba(130, 20, 45, .85) 75%, transparent);
+  border-color: rgba(255, 91, 114, .7);
+}
+.battle-ending.draw .be-band {
+  background: linear-gradient(90deg, transparent, rgba(60, 60, 80, .85) 25%, rgba(60, 60, 80, .85) 75%, transparent);
+  border-color: rgba(200, 200, 220, .6);
+}
+.battle-ending .be-title {
+  font-family: var(--cinzel); font-size: clamp(40px, 11vw, 88px); letter-spacing: .25em; padding-left: .25em;
+  color: #fff; text-shadow: 0 0 24px #a78bff, 0 0 4px #fff;
+  animation: beStamp .6s cubic-bezier(.2, 1.4, .4, 1) .15s both;
+}
+.battle-ending.lose .be-title { color: #ffd0d8; text-shadow: 0 0 22px rgba(255, 60, 90, .85); }
+.battle-ending.draw .be-title { color: var(--silver); text-shadow: 0 0 16px rgba(200, 200, 230, .5); }
+.battle-ending .be-sub {
+  font-family: var(--serif); font-size: 18px; letter-spacing: .6em; padding-left: .6em; color: var(--silver);
+  animation: fade .5s ease .65s both;
+}
+@keyframes beBand { from { transform: scaleY(0); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes beStamp { from { opacity: 0; transform: scale(1.8); letter-spacing: .6em; } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .battle-ending, .battle-ending .be-band, .battle-ending .be-title, .battle-ending .be-sub { animation: none; }
+}
 
 /* ===================================================================
    レスポンシブ

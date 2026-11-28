@@ -227,7 +227,7 @@ const Screens = {
         el('button', { class: 'btn small ghost', 'data-se': 'cancel', text: 'タイトルへ', onclick: () => { App.stack = []; App.show(Screens.title, []); } }),
         el('a', { class: 'site-home', href: SITE_LINKS[0][1], text: 'ゲーム選択へ（SY GAMES）' }),
         el('div', { class: 'spacer' }),
-        el('span', { class: 'faint', text: 'Ver. 1.2.29' }),
+        el('span', { class: 'faint', text: 'Ver. 1.2.30' }),
       ]),
     ]);
   },
@@ -363,6 +363,7 @@ const Screens = {
         resultModal('LOSE', [
           el('p', { class: 'muted center', text: '敗北した。編成や配置を見直して再挑戦しよう。' }),
         ], [
+          BattleLog.button(),
           el('button', { class: 'btn', 'data-se': 'cancel', text: 'シナリオ一覧へ', onclick: toList }),
           el('button', { class: 'btn primary', text: 'もう一度', onclick: () => { App.stack = []; App.show(Screens.storyPlay, [charName, epNo]); } }),
         ]);
@@ -508,11 +509,16 @@ const Screens = {
       enemies: enemies,
       onEnd: (result) => {
         Save.recordPvp(result);
-        resultModal(result, [
-          el('p', { class: 'center reward', text: 'Soul +' + (result === 'WIN' ? CONFIG.REWARD.pvpWin : CONFIG.REWARD.pvpLose) }),
-        ], [
-          el('button', { class: 'btn primary', text: '対戦相手選択へ', onclick: () => { App.stack = []; App.show(Screens.pvpMenu, []); } }),
-        ]);
+        // 勝敗の演出を流してから、その場で結果（対戦相手選択へ／ログ確認）
+        const kind = result === 'WIN' ? 'win' : (result === 'LOSE' ? 'lose' : 'draw');
+        playBattleEnding(kind, () => {
+          resultModal(result, [
+            el('p', { class: 'center reward', text: 'Soul +' + (result === 'WIN' ? CONFIG.REWARD.pvpWin : CONFIG.REWARD.pvpLose) }),
+          ], [
+            BattleLog.button(),
+            el('button', { class: 'btn primary', text: '対戦相手選択へ', onclick: () => { App.stack = []; App.show(Screens.pvpMenu, []); } }),
+          ]);
+        });
       },
     });
   },
@@ -1025,7 +1031,9 @@ const GachaShow = {
 function resultModal(result, body, buttons) {
   App.modal(close => {
     // どのボタンを押してもモーダルを閉じてから各ボタンの処理を行う
+    // （「ログ確認」など data-keep のボタンは閉じない）
     const wrap = (btn) => {
+      if (btn.getAttribute('data-keep')) return btn;
       btn.addEventListener('click', close, { capture: true });
       return btn;
     };

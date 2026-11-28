@@ -35,9 +35,9 @@ const PvpGame = {
       Save.grantPvpResult(res);
       Save.setPvpSession(null);
       closeOverlays();
-      // 戦闘画面では最後の演出を見せてから結果へ
+      // 戦闘画面では、最後の演出 → 勝敗の演出 → その場で結果の小窓（ロビーへ戻る／ログ確認）
       const go = () => App.show(PvpScreens.result, [res], { replace: true });
-      if (this.screen && this.screen.beforeEnd) this.screen.beforeEnd(go); else go();
+      if (this.screen && this.screen.beforeEnd) this.screen.beforeEnd(res, go); else go();
     };
     h[EV.SERVER_ERROR] = (e) => {
       if (e.error === PVP_PROTOCOL.ERR.DUPLICATE_SESSION) {
@@ -524,12 +524,20 @@ const PvpScreens = {
         connNode.textContent = c.connected ? '' : '再接続中…';
         connNode.classList.toggle('on', !c.connected);
       },
-      /** 決着: 再生中の演出が終わってから結果画面へ */
-      beforeEnd: (go) => enqueue(done => {
+      /** 決着: 再生中の演出が終わってから勝敗の演出を流し、戦闘画面の上に結果を出す */
+      beforeEnd: (res, go) => enqueue(done => {
         view.setTimer(null);
         view.setState({ finished: true, legal: null, actorUid: null });
         clearInterval(disconnectTick);
-        setTimeout(() => { done(); go(); }, 800);
+        view.setBanner(null);
+        PvpGame.screen = null;
+        setTimeout(() => {
+          done();
+          if (!view.root.isConnected) { go(); return; }
+          const kind = PvpScreens.resultHead(res)[2];
+          if (res.result === 'void') { PvpScreens.openResultModal(res); return; }
+          playBattleEnding(kind, () => { if (view.root.isConnected) PvpScreens.openResultModal(res); });
+        }, 600);
       }),
     };
 
@@ -542,31 +550,55 @@ const PvpScreens = {
   // =================================================================
   // 結果
   // =================================================================
+  /** 結果の見出し: [英語, 日本語, 色分けのクラス] */
+  resultHead(res) {
+    return {
+      win: ['VICTORY', '勝利', 'win'], lose: ['DEFEAT', '敗北', 'lose'],
+      draw: ['DRAW', '引き分け', 'draw'], void: ['NO CONTEST', '無効試合', 'draw'],
+    }[res.result] || ['DRAW', '引き分け', 'draw'];
+  },
+
+  /** 結果の内容（相手・決着の理由・報酬） */
+  resultBody(res) {
+    const head = PvpScreens.resultHead(res);
+    return [
+      el('div', { class: 'result-banner ' + head[2], text: head[0] }),
+      el('div', { class: 'result-jp', text: head[1] }),
+      el('div', { class: 'row center-row' }, [
+        el('span', { class: 'muted', text: 'vs' }), opponentTag({ name: res.opponentName, title: res.opponentTitle, icon: res.opponentIcon, isBot: res.isBot }),
+        res.summary && res.summary.rounds ? el('span', { class: 'muted', text: res.summary.rounds + 'ラウンド' }) : null,
+      ]),
+      el('p', { class: 'muted', text: '決着：' + (PVP_PROTOCOL.REASON_LABEL[res.reason] || res.reason) }),
+      res.result === 'void'
+        ? el('p', { class: 'faint', text: 'サーバーの都合により対戦が中断されました（無効試合）。' })
+        : el('p', { class: 'reward', text: '+ ' + ((res.reward && res.reward.soul) || 0) + ' Soul' }),
+    ];
+  },
+
+  /** 戦闘画面の上に出す結果の小窓（ロビーへ戻る／ログ確認） */
+  openResultModal(res) {
+    updateWallet();
+    Sound.playBgm('menu');
+    App.modal(close => el('div', { class: 'result center' }, PvpScreens.resultBody(res).concat([
+      el('div', { class: 'row center-row', style: 'margin-top:16px' }, [
+        BattleLog.button(),
+        el('button', { class: 'btn primary', text: 'ロビーへ戻る', onclick: () => { close(); App.stack = []; App.show(PvpScreens.lobby, []); } }),
+      ]),
+    ])), { persistent: true });
+  },
+
+  /** 結果画面（戦闘画面を開いていないときに決着した場合） */
   result(res) {
     App.setBackground('menu');
     Sound.playBgm('menu');
     PvpGame.screen = null;
-    const head = {
-      win: ['VICTORY', '勝利', 'win'], lose: ['DEFEAT', '敗北', 'lose'],
-      draw: ['DRAW', '引き分け', 'draw'], void: ['NO CONTEST', '無効試合', 'draw'],
-    }[res.result] || ['DRAW', '引き分け', 'draw'];
     updateWallet();
     return el('div', { class: 'screen pvp-result' }, [
-      el('div', { class: 'panel frame result-panel center' }, [
-        el('div', { class: 'result-banner ' + head[2], text: head[0] }),
-        el('div', { class: 'result-jp', text: head[1] }),
-        el('div', { class: 'row center-row' }, [
-          el('span', { class: 'muted', text: 'vs' }), opponentTag({ name: res.opponentName, title: res.opponentTitle, icon: res.opponentIcon, isBot: res.isBot }),
-          res.summary && res.summary.rounds ? el('span', { class: 'muted', text: res.summary.rounds + 'ラウンド' }) : null,
-        ]),
-        el('p', { class: 'muted', text: '決着：' + (PVP_PROTOCOL.REASON_LABEL[res.reason] || res.reason) }),
-        res.result === 'void'
-          ? el('p', { class: 'faint', text: 'サーバーの都合により対戦が中断されました（無効試合）。' })
-          : el('p', { class: 'reward', text: '+ ' + ((res.reward && res.reward.soul) || 0) + ' Soul' }),
+      el('div', { class: 'panel frame result-panel center' }, PvpScreens.resultBody(res).concat([
         el('div', { class: 'row center-row', style: 'margin-top:16px' }, [
           el('button', { class: 'btn primary', text: 'ロビーへ戻る', onclick: () => { App.stack = []; App.show(PvpScreens.lobby, []); } }),
         ]),
-      ]),
+      ])),
     ]);
   },
 };

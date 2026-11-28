@@ -95,6 +95,65 @@ function fieldInfo(field) {
 }
 
 // ===================================================================
+// 戦闘後の「ログ確認」と、勝敗の演出
+// ===================================================================
+const BattleLog = {
+  source: null,     // 直近の戦闘画面のログ欄（createBattleView が設定する）
+
+  /** 直近の戦闘のログをモーダルで開く（結果の小窓の上に重ねて出す） */
+  open() {
+    const lines = this.source ? Array.from(this.source.children) : [];
+    App.modal(close => {
+      const box = el('div', { class: 'log battle-log-view' }, lines.length
+        ? lines.map(n => el('div', { class: n.className, text: n.textContent }))
+        : [el('div', { class: 'faint', text: 'ログはありません。' })]);
+      // 最後（決着）が見えるように一番下から表示する
+      setTimeout(() => { box.scrollTop = box.scrollHeight; }, 0);
+      return el('div', {}, [
+        el('h2', { text: '戦闘ログ' }),
+        el('div', { class: 'sub-en', text: 'BATTLE LOG' }),
+        box,
+        el('div', { class: 'row end', style: 'margin-top:14px' }, [
+          el('button', { class: 'btn', 'data-se': 'cancel', text: '閉じる', onclick: close }),
+        ]),
+      ]);
+    }, { wide: true });
+  },
+
+  /** 結果の小窓に置く「ログ確認」ボタン（押しても結果の小窓は閉じない） */
+  button() {
+    return el('button', { class: 'btn', 'data-keep': '1', text: 'ログ確認', onclick: () => BattleLog.open() });
+  },
+};
+
+/**
+ * 勝敗の演出（盤面の上に VICTORY / DEFEAT を出す）。終わったら done()
+ * result: 'win' | 'lose' | 'draw'
+ */
+function playBattleEnding(result, done) {
+  const label = { win: ['VICTORY', '勝利'], lose: ['DEFEAT', '敗北'], draw: ['DRAW', '引き分け'] }[result] || ['DRAW', '引き分け'];
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const node = el('div', { class: 'battle-ending ' + (result in { win: 1, lose: 1 } ? result : 'draw') }, [
+    el('div', { class: 'be-band' }, [
+      el('div', { class: 'be-title', text: label[0] }),
+      el('div', { class: 'be-sub', text: label[1] }),
+    ]),
+  ]);
+  document.body.appendChild(node);
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    node.classList.add('out');
+    setTimeout(() => node.remove(), 400);
+    done();
+  };
+  // タップで演出を飛ばせる
+  node.addEventListener('click', finish);
+  setTimeout(finish, reduce ? 900 : 2600);
+}
+
+// ===================================================================
 // BattleView … 戦闘画面の表示と操作（進行役から state を受け取って描画する）
 //
 // cfg: { title, en, bgm, field, onBack, extra:[node], onAction(action),
@@ -135,6 +194,7 @@ function createBattleView(cfg) {
   const COMPACT_BATTLE_QUERY = '(max-height: 500px), (max-width: 720px)';
   const compact = window.matchMedia && window.matchMedia(COMPACT_BATTLE_QUERY).matches;
   const logWrap = el('div', { class: 'log-wrap' + (compact ? ' closed' : '') }, [logBox]);
+  BattleLog.source = logBox;
 
   const ui = {
     mode: 'IDLE',          // 'IDLE' | 'TARGET_UNIT' | 'TARGET_AREA' | 'CONFIRM'
