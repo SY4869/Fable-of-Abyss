@@ -311,6 +311,14 @@ function openOptions() {
       ]),
       codeInputRow(),
       el('div', { class: 'row', style: 'margin-top:12px' }, [
+        el('span', { class: 'muted', text: '配置と射程・戦闘の流れ・コマンドなどの説明' }),
+        el('div', { class: 'spacer' }),
+        el('button', {
+          class: 'btn small', text: 'チュートリアルを見る',
+          onclick: () => { close(); TutorialLibrary.open(); },
+        }),
+      ]),
+      el('div', { class: 'row', style: 'margin-top:12px' }, [
         el('span', { class: 'muted', text: '属性相性・状態の説明' }),
         el('div', { class: 'spacer' }),
         el('button', {

@@ -227,7 +227,7 @@ const Screens = {
         el('button', { class: 'btn small ghost', 'data-se': 'cancel', text: 'タイトルへ', onclick: () => { App.stack = []; App.show(Screens.title, []); } }),
         el('a', { class: 'site-home', href: SITE_LINKS[0][1], text: 'ゲーム選択へ（SY GAMES）' }),
         el('div', { class: 'spacer' }),
-        el('span', { class: 'faint', text: 'Ver. 1.2.32' }),
+        el('span', { class: 'faint', text: 'Ver. 1.2.33' }),
       ]),
     ]);
     // 初めてメニューに来た時: アイコンと称号の説明
@@ -704,7 +704,7 @@ const Screens = {
             ]),
             formation,
             el('p', { class: 'faint', style: 'margin:8px 0 0', text:
-              '距離 = 自陣マス番号 + 敵陣マス番号 − 1。射程以内の敵にしか攻撃が届きません（射程1なら前衛から敵の前衛のみ）。' }),
+              '各キャラクター毎に射程が決まっています。射程以内の敵にしか攻撃は届きません（射程1なら前衛から敵の前衛のみ）。' }),
             presetBox,
           ]),
           el('div', { class: 'panel frame party-list-drop', 'data-drop': 'list' }, [

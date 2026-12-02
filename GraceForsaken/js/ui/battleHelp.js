@@ -107,16 +107,19 @@ const TUTORIAL_PAGES = {
     title: '配置と射程',
     body: () => [
       '自陣・敵陣はそれぞれ「前衛・中衛・後衛」の3マス。キャラクターをドラッグ（またはタップで選んでからマスをタップ）して配置を決めます。',
-      '敵との距離は「自陣のマス番号 ＋ 敵陣のマス番号 − 1」。射程以内の敵にしか攻撃が届きません（射程1なら、前衛から敵の前衛だけ）。',
+      '各キャラクター毎に射程が決まっています。射程以内の敵にしか攻撃は届きません（射程1なら、前衛から敵の前衛だけ）。',
       'キャラクターを選ぶと、攻撃が届く敵のマスが光ります。打たれ弱い魔法使いは、射程が足りる範囲でなるべく後ろへ置きましょう。',
       '配置が決まったら「戦闘開始」を押してください。',
     ],
   },
   start: {
     title: '戦闘の流れ',
-    body: () => [
+    // ref … オプションの「チュートリアル」から開いた時（チュートリアル戦闘以外の話も含めて書く）
+    body: (ref) => [
       '戦闘はラウンド制です。ラウンドごとに、速度の高いキャラクターから順に1回ずつ行動します。上部の TURN ORDER が行動の順番です。',
-      '今回の勝利条件は「敵の全滅」。味方が全員倒れると敗北です。',
+      ref
+        ? '勝利条件は基本的に「敵の全滅」です（ストーリーでは「ボスの撃破」などの場合もあります）。味方が全員倒れると敗北です。'
+        : '今回の勝利条件は「敵の全滅」。味方が全員倒れると敗北です。',
       '前衛が全員倒れると、後ろの隊列が自動で前へ詰められます。',
     ],
   },
@@ -257,5 +260,60 @@ const TutorialGuide = {
         go();
       },
     };
+  },
+};
+
+// ===================================================================
+// チュートリアルの見返し（オプション →「チュートリアルを見る」）
+//   戦闘・画面のチュートリアルを一覧から選んで読める。「前へ」「次へ」で順に送れる。
+// ===================================================================
+const TutorialLibrary = {
+  GROUPS: [
+    { title: '戦闘', pages: TUTORIAL_PAGES, keys: ['placement', 'start', 'command', 'quick', 'element', 'status'] },
+    { title: '画面', pages: MENU_GUIDE_PAGES, keys: ['party', 'preset', 'reroll', 'profile'] },
+  ],
+
+  entries() {
+    return [].concat.apply([], this.GROUPS.map(g => g.keys.map(k => ({ group: g.title, page: g.pages[k] }))));
+  },
+
+  /** 一覧 */
+  open() {
+    const list = this.entries();
+    App.modal(close => el('div', { class: 'battle-help' }, [
+      el('h2', { text: 'チュートリアル' }),
+      el('div', { class: 'sub-en', text: 'TUTORIAL' }),
+      el('div', {}, this.GROUPS.map(g => el('div', {}, [
+        el('h3', { text: g.title }),
+        el('div', { class: 'tutorial-index' }, g.keys.map(k => el('button', {
+          class: 'btn small', text: g.pages[k].title,
+          onclick: () => { close(); this.show(list.findIndex(e => e.page === g.pages[k])); },
+        }))),
+      ]))),
+      el('div', { class: 'row end', style: 'margin-top:14px' }, [
+        el('button', { class: 'btn primary', 'data-se': 'cancel', onclick: close, text: '閉じる' }),
+      ]),
+    ]), { wide: true });
+  },
+
+  /** i 番目のページ */
+  show(i) {
+    const list = this.entries();
+    const e = list[i];
+    if (!e) return;
+    const go = (close, j) => { close(); this.show(j); };
+    App.modal(close => el('div', { class: 'battle-help tutorial-page' }, [
+      el('div', { class: 'tutorial-tag', text: 'TUTORIAL ・ ' + e.group + '（' + (i + 1) + ' / ' + list.length + '）' }),
+      el('h2', { text: e.page.title }),
+      el('div', {}, e.page.body(true).map(b => typeof b === 'string'
+        ? el('p', { class: 'tutorial-text', text: b }) : b)),
+      el('div', { class: 'row', style: 'margin-top:14px' }, [
+        el('button', { class: 'btn small ghost', 'data-se': 'cancel', onclick: () => { close(); this.open(); }, text: '一覧へ' }),
+        el('div', { class: 'spacer' }),
+        i > 0 ? el('button', { class: 'btn small', onclick: () => go(close, i - 1), text: '前へ' }) : null,
+        i < list.length - 1 ? el('button', { class: 'btn small', onclick: () => go(close, i + 1), text: '次へ' }) : null,
+        el('button', { class: 'btn small primary', 'data-se': 'cancel', onclick: close, text: '閉じる' }),
+      ]),
+    ]), { wide: true });
   },
 };

@@ -772,7 +772,7 @@ const BattleFlow = {
       } else {
         infoBox.appendChild(el('p', { class: 'faint', style: 'margin:0', text:
           'キャラクターをドラッグ（またはタップで選んでからマスをタップ）して配置を変更できます。' +
-          '敵をタップすると情報を確認できます。距離 = 自陣マス番号 + 敵陣マス番号 − 1、射程以内の敵にだけ攻撃が届きます。' }));
+          '敵をタップすると情報を確認できます。各キャラクター毎に射程が決まっており、射程以内の敵にしか攻撃は届きません。' }));
       }
       if (!allies.some(u => u.area === 1)) {
         infoBox.appendChild(el('p', { class: 'warn', style: 'margin:8px 0 0', text:

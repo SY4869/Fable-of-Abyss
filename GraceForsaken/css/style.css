@@ -636,6 +636,8 @@ img.art-loading { visibility: hidden; }
 .tutorial-tag { font-family: var(--cinzel); font-size: 11px; letter-spacing: .35em; color: #c8b8ff; }
 .tutorial-page h2 { margin-top: 4px; }
 .tutorial-text { white-space: pre-line; line-height: 1.8; }
+.tutorial-index { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 6px 0 4px; }
+.tutorial-page .row { flex-wrap: wrap; gap: 6px; }
 
 /* スクロールバー（ゲームの配色に合わせる） */
 * { scrollbar-width: thin; scrollbar-color: #5a4d9a rgba(10, 10, 24, .6); }
@@ -1275,35 +1277,41 @@ img.art-loading { visibility: hidden; }
 .gs-card.new.open .gs-front > .face { position: relative; z-index: 1; }
 @keyframes gsPillar { from { opacity: 1; transform: scaleX(2.5); } to { opacity: 0; transform: scaleX(.4); } }
 .gs-ok { animation: fade .3s ease; }
-/* スマホ（横持ちで画面が低い）では光が画面の大半を覆って白飛びするため、光量と広がりを抑える */
-@media (max-height: 500px), (max-width: 720px) {
-  .gacha-show { background: radial-gradient(ellipse at 50% 50%, rgba(34, 16, 84, .82), rgba(2, 2, 8, .97) 70%); }
-  .gs-gem { filter: drop-shadow(0 0 12px rgba(150, 130, 255, .9)); animation-name: gsGemSm; }
+/* スマホ・タブレットでは光が画面の大半を覆って白飛びするため、光量と広がりを抑える。
+   ・画面サイズに関係なくタッチ端末（hover: none）にも適用する（大きめのスマホ・タブレットで外れていたため）
+   ・白い光（フラッシュ・光線の中心・明るさの増幅）は使わず、紫の淡い光だけで演出する */
+@media (max-height: 500px), (max-width: 720px), (hover: none) and (pointer: coarse) {
+  .gacha-show { background: radial-gradient(ellipse at 50% 50%, rgba(30, 14, 74, .88), rgba(2, 2, 8, .98) 70%); }
+  .gs-gem { filter: drop-shadow(0 0 8px rgba(150, 130, 255, .7)); animation-name: gsGemSm; }
   .gs-charge.rare .gs-gem { animation-name: gsGemSm, gsRainbowSm; }
   .gs-beam { filter: blur(4px); animation-name: gsBeamSm;
-    background: linear-gradient(90deg, transparent, rgba(170, 150, 255, .22), rgba(230, 225, 255, .32), rgba(170, 150, 255, .22), transparent); }
-  .gs-circle { box-shadow: 0 0 10px rgba(140, 110, 255, .55), inset 0 0 10px rgba(140, 110, 255, .35); }
-  .gs-charge.rare .gs-circle { box-shadow: 0 0 12px rgba(255, 190, 90, .6), inset 0 0 10px rgba(255, 190, 90, .35); }
-  .gs-particles i { box-shadow: 0 0 4px 1px rgba(170, 140, 255, .8); }
+    background: linear-gradient(90deg, transparent, rgba(150, 130, 240, .14), rgba(180, 165, 250, .18), rgba(150, 130, 240, .14), transparent); }
+  .gs-circle { box-shadow: 0 0 6px rgba(140, 110, 255, .45), inset 0 0 6px rgba(140, 110, 255, .25); }
+  .gs-circle.c3 { background: conic-gradient(from 0deg, transparent, rgba(160, 130, 255, .3), transparent 30%, rgba(160, 130, 255, .3), transparent 60%, rgba(160, 130, 255, .3), transparent); }
+  .gs-charge.rare .gs-circle { box-shadow: 0 0 8px rgba(255, 190, 90, .5), inset 0 0 6px rgba(255, 190, 90, .25); }
+  .gs-particles i { background: #b9a9f0; box-shadow: 0 0 3px 1px rgba(170, 140, 255, .6); }
+  .gs-charge.rare .gs-particles i { background: #e8d29a; box-shadow: 0 0 3px 1px rgba(255, 190, 90, .6); }
+  .gs-flash { background: #3a2a7a; }
   .gs-flash.on { animation-name: gsFlashSm; }
-  .gs-rays { background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, .08) 0 6deg, transparent 6deg 18deg); }
-  .gs-single.new .gs-rays { background: repeating-conic-gradient(from 0deg, rgba(255, 215, 140, .14) 0 6deg, transparent 6deg 18deg); }
-  .gs-stand { filter: drop-shadow(0 0 12px rgba(170, 140, 255, .8)); animation-name: gsRiseSm; }
-  .gs-single.new .gs-stand { filter: drop-shadow(0 0 14px rgba(255, 200, 110, .85)); }
-  .gs-card.new .gs-front { box-shadow: 0 0 12px rgba(255, 190, 90, .75); }
-  .gs-card.new .gs-back { box-shadow: 0 0 10px rgba(255, 190, 90, .6), inset 0 0 0 4px rgba(6, 6, 14, .7), inset 0 0 0 5px rgba(255, 220, 150, .5); }
-  .gs-pillar { background: linear-gradient(90deg, transparent, rgba(255, 230, 170, .32), transparent); }
+  .gs-rays { background: repeating-conic-gradient(from 0deg, rgba(200, 190, 255, .05) 0 6deg, transparent 6deg 18deg); }
+  .gs-single.new .gs-rays { background: repeating-conic-gradient(from 0deg, rgba(255, 215, 140, .08) 0 6deg, transparent 6deg 18deg); }
+  .gs-stand { filter: drop-shadow(0 0 8px rgba(170, 140, 255, .6)); animation-name: gsRiseSm; }
+  .gs-single.new .gs-stand { filter: drop-shadow(0 0 10px rgba(255, 200, 110, .65)); }
+  .gs-name b { text-shadow: 0 0 8px rgba(160, 130, 255, .7); }
+  .gs-card.new .gs-front { box-shadow: 0 0 8px rgba(255, 190, 90, .6); }
+  .gs-card.new .gs-back { box-shadow: 0 0 8px rgba(255, 190, 90, .5), inset 0 0 0 4px rgba(6, 6, 14, .7), inset 0 0 0 5px rgba(255, 220, 150, .5); }
+  .gs-pillar { background: linear-gradient(90deg, transparent, rgba(255, 220, 150, .18), transparent); }
 }
 @keyframes gsGemSm {
   0% { transform: scale(.4) rotate(-20deg); opacity: 0; }
   30% { transform: scale(1) rotate(0); opacity: 1; }
-  70% { transform: scale(1.05); filter: drop-shadow(0 0 16px rgba(170, 150, 255, 1)) brightness(1.15); }
-  100% { transform: scale(1.2); filter: drop-shadow(0 0 22px rgba(230, 220, 255, .9)) brightness(1.35); }
+  70% { transform: scale(1.05); filter: drop-shadow(0 0 10px rgba(170, 150, 255, .8)); }
+  100% { transform: scale(1.15); filter: drop-shadow(0 0 14px rgba(190, 170, 255, .8)); }
 }
-@keyframes gsRainbowSm { to { filter: hue-rotate(360deg) drop-shadow(0 0 16px #ffd27a) brightness(1.15); } }
-@keyframes gsBeamSm { 0% { opacity: 0; transform: scaleX(.1); } 70% { opacity: .4; } 100% { opacity: .7; transform: scaleX(1.2); } }
-@keyframes gsFlashSm { 0% { opacity: 0; } 15% { opacity: .45; } 100% { opacity: 0; } }
-@keyframes gsRiseSm { from { opacity: 0; transform: translateY(40px) scale(.85); filter: brightness(1.6); } to { opacity: 1; transform: none; } }
+@keyframes gsRainbowSm { to { filter: hue-rotate(360deg) drop-shadow(0 0 10px rgba(255, 210, 122, .8)); } }
+@keyframes gsBeamSm { 0% { opacity: 0; transform: scaleX(.1); } 70% { opacity: .35; } 100% { opacity: .55; transform: scaleX(1.1); } }
+@keyframes gsFlashSm { 0% { opacity: 0; } 15% { opacity: .5; } 100% { opacity: 0; } }
+@keyframes gsRiseSm { from { opacity: 0; transform: translateY(40px) scale(.85); } to { opacity: 1; transform: none; } }
 @media (max-width: 720px) {
   .gs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
   .gs-stand { height: 56vh; }
