@@ -209,6 +209,25 @@ function faceIcon(master, opt) {
 }
 
 /** 属性アイコン（菱形） */
+/**
+ * 文章送りを Enter キーでも行う（ストーリー・戦闘中の会話）。
+ * node が画面から外れたら自動で解除する。戻り値を呼ぶと解除。
+ * 小窓（ログなど）が開いている時・文字入力中・押しっぱなしの連続入力では送らない。
+ */
+function onEnterAdvance(node, fn) {
+  const h = (e) => {
+    if (!node.isConnected) { document.removeEventListener('keydown', h); return; }
+    if (e.key !== 'Enter' || e.isComposing || e.repeat) return;
+    if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
+    if (document.querySelector('.overlay')) return;
+    // フォーカスの残ったボタン（Auto など）が Enter で押されないようにする
+    e.preventDefault();
+    fn();
+  };
+  document.addEventListener('keydown', h);
+  return () => document.removeEventListener('keydown', h);
+}
+
 function elementIcon(element) {
   return el('span', {
     class: 'el-icon el-' + element,

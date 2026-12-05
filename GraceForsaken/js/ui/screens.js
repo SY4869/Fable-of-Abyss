@@ -115,13 +115,14 @@ const Screens = {
 
     return el('div', { class: 'screen' }, [
       topbar('初期パーティ編成', { back: false, en: 'FIRST PARTY', wallet: false }),
-      el('div', { class: 'split' }, [
+      // 左にキャラクターの詳細、右に選択欄
+      el('div', { class: 'split detail-left' }, [
+        detailBox,
         el('div', { class: 'panel frame' }, [
           el('p', { class: 'muted', style: 'margin:0 0 10px', text:
             '全キャラクターから4体を選んで最初のパーティを編成してください。習得スキルは候補6種からランダムで3種が選ばれます（あとで振り直し可能）。' }),
           tabsBox, gridBox, footer,
         ]),
-        detailBox,
       ]),
     ]);
   },
@@ -227,7 +228,7 @@ const Screens = {
         el('button', { class: 'btn small ghost', 'data-se': 'cancel', text: 'タイトルへ', onclick: () => { App.stack = []; App.show(Screens.title, []); } }),
         el('a', { class: 'site-home', href: SITE_LINKS[0][1], text: 'ゲーム選択へ（SY GAMES）' }),
         el('div', { class: 'spacer' }),
-        el('span', { class: 'faint', text: 'Ver. 1.2.33' }),
+        el('span', { class: 'faint', text: 'Ver. 1.2.34' }),
       ]),
     ]);
     // 初めてメニューに来た時: アイコンと称号の説明
@@ -1144,10 +1145,12 @@ const Novel = {
     window.scrollTo(0, 0);
 
     let finished = false;
+    let stopEnter = null;
     const finish = () => {
       if (finished) return;
       finished = true;
       clearTimeout(autoTimer);
+      if (stopEnter) stopEnter();
       done();
     };
 
@@ -1226,6 +1229,7 @@ const Novel = {
       if (e.target.closest('button')) return;
       advance();
     });
+    stopEnter = onEnterAdvance(screen, advance);
     skipBtn.addEventListener('click', finish);
     autoBtn.addEventListener('click', () => {
       auto = !auto;

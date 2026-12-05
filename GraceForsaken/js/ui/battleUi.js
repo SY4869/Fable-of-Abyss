@@ -419,10 +419,18 @@ function createBattleView(cfg) {
 
     const desc = el('div', { class: 'cmd-desc faint', text: 'コマンドを選択してください' });
     const describe = (t) => { desc.textContent = t; };
-    const mkBtn = (text, sub, cls, enabled, onClick, help) => {
+    // 対象選択中も別のコマンドを押せば、そのコマンドに切り替わる。選択中のコマンドをもう一度押すとキャンセル。
+    const sameEntry = (a, b) => !!a && !!b && a.type === b.type && (a.skillId || null) === (b.skillId || null);
+    const pick = (e) => () => {
+      if (ui.mode !== 'IDLE' && sameEntry(ui.entry, e)) { ui.mode = 'IDLE'; ui.entry = null; ui.healFor = null; render(); return; }
+      beginTargeting(e);
+    };
+    const mkBtn = (text, sub, cls, enabled, onClick, help, entry) => {
+      const active = ui.mode !== 'IDLE' && sameEntry(ui.entry, entry);
       const b = el('button', {
-        class: 'cmd-btn ' + cls, disabled: enabled ? null : 'disabled', onclick: onClick,
-      }, [el('span', { class: 'cb-name', text: text }), el('span', { class: 'cb-sub', text: sub })]);
+        class: 'cmd-btn ' + cls + (active ? ' active' : ''), disabled: enabled ? null : 'disabled', onclick: onClick,
+      }, [el('span', { class: 'cb-name', text: text }),
+        typeof sub === 'string' ? el('span', { class: 'cb-sub', text: sub }) : sub]);
       if (help) {
         b.addEventListener('pointerenter', () => describe(help));
         b.addEventListener('focus', () => describe(help));
@@ -437,23 +445,24 @@ function createBattleView(cfg) {
       switch (e.type) {
         case 'attack':
           main.appendChild(mkBtn('通常攻撃', e.disabled || '行動', 'attack', !e.disabled,
-            () => beginTargeting(e), '射程内の敵1体を攻撃する（物攻・魔攻の高い方）。'));
+            pick(e), '射程内の敵1体を攻撃する（物攻・魔攻の高い方）。', e));
           break;
         case 'skill':
         case 'quick': {
           const costText = 'MP' + e.mpCost + (e.hpCost ? ' HP' + e.hpCost : '');
-          (e.type === 'quick' ? quick : main).appendChild(mkBtn(e.name, e.disabled || costText,
-            e.type + ' el-' + (e.element || 'NONE'), !e.disabled, () => beginTargeting(e), e.desc));
+          (e.type === 'quick' ? quick : main).appendChild(mkBtn(e.name, skillSub(e, costText),
+            e.type + ' el-' + (e.element || 'NONE'), !e.disabled, pick(e), e.desc, e));
           break;
         }
         case 'move':
           sub.appendChild(mkBtn('移動', e.disabled || '行動', 'util', !e.disabled,
-            () => beginTargeting(e), '隣のマスへ1マス移動する（行動を消費）。最後の前衛は後ろへ下がれない。'));
+            pick(e), '隣のマスへ1マス移動する（行動を消費）。最後の前衛は後ろへ下がれない。', e));
           break;
         case 'wait':
           sub.appendChild(mkBtn('待機', '行動', 'util', true, () => {
             if (busy) return;
             ui.inspect = null;
+            ui.mode = 'IDLE'; ui.entry = null; ui.healFor = null;
             send({ type: 'wait' });
           }, '何もせずにターンを終える。'));
           break;
@@ -468,8 +477,23 @@ function createBattleView(cfg) {
     }
     cmdBox.appendChild(sub);
     cmdBox.appendChild(desc);
-    if (ui.mode !== 'IDLE') cmdBox.classList.add('dim'); else cmdBox.classList.remove('dim');
+    // 対象選択中は選んだコマンドを強調し、他のコマンドは少し暗くする（押せば切り替え）
+    cmdBox.classList.remove('dim');   // カットイン中に付けた半透明・操作不可を戻す
+    cmdBox.classList.toggle('selecting', ui.mode !== 'IDLE');
   };
+
+  /**
+   * スキルボタンの2行目: 左に属性、右に MP（使えない時はその理由）。
+   * 属性のない補助・回復スキルは「補助」「回復」と出す。
+   */
+  function skillSub(e, costText) {
+    const sk = typeof getSkill === 'function' ? getSkill(e.skillId) : null;
+    const typed = sk && sk.element;
+    const left = typed
+      ? el('span', { class: 'cb-el el-' + e.element }, [elementIcon(e.element), el('span', { text: ELEMENTS[e.element].name + '属性' })])
+      : el('span', { class: 'cb-el kind', text: sk && sk.category === 'HEAL' ? '回復' : '補助' });
+    return el('span', { class: 'cb-sub cb-split' }, [left, el('span', { class: 'cb-cost', text: e.disabled || costText })]);
+  }
 
   const renderTimer = () => {
     clear(timerBox);
@@ -627,9 +651,10 @@ function createBattleView(cfg) {
     const node = el('div', { class: 'battle-talk' }, [art, el('div', { class: 'novel-box' }, [nameNode, textNode])]);
     root.appendChild(node);
     let i = -1;
+    let stopEnter = null;
     const next = () => {
       if (!root.isConnected) return;
-      if (++i >= lines.length) { node.remove(); busy = false; done(); return; }
+      if (++i >= lines.length) { if (stopEnter) stopEnter(); node.remove(); busy = false; done(); return; }
       const m = /^@([^「『(（]+)(?:[(（][^)）]+[)）])?(?=[「『])/.exec(lines[i]);
       const who = m ? m[1].trim() : '';
       nameNode.textContent = who;
@@ -641,6 +666,7 @@ function createBattleView(cfg) {
       if (art) art.classList.toggle('dim', !who);
     };
     node.addEventListener('click', next);
+    stopEnter = onEnterAdvance(node, next);
     next();
   };
 

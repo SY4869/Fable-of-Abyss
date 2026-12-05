@@ -335,6 +335,7 @@ body { background: transparent; }
 
 /* ---------- 詳細パネル ---------- */
 .split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr); gap: 18px; align-items: start; }
+.split.detail-left { grid-template-columns: minmax(360px, 1fr) minmax(0, 1.25fr); }  /* 初期パーティ編成: 詳細が左 */
 .detail-panel { position: sticky; top: 84px; }
 .char-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
 .detail-art {
@@ -913,6 +914,17 @@ img.art-loading { visibility: hidden; }
 .cmd-btn[disabled] { opacity: .38; cursor: not-allowed; }
 .cmd-btn .cb-name { font-family: var(--serif); font-size: 14.5px; font-weight: 600; }
 .cmd-btn .cb-sub { font-size: 11px; color: var(--ink-faint); }
+/* スキル: 左に属性、右に MP */
+.cmd-btn .cb-split { display: flex; align-items: center; gap: 6px; width: 100%; }
+.cmd-btn .cb-el { display: inline-flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; }
+.cmd-btn .cb-el .el-icon { width: 10px; height: 10px; box-shadow: none; }
+.cmd-btn .cb-el .el-icon i { display: none; }
+.cmd-btn .cb-el.kind { color: var(--ink-faint); }
+.cmd-btn .cb-cost { margin-left: auto; white-space: nowrap; color: var(--ink-faint); }
+/* 対象選択中: 選んだコマンドを強調し、他は少し暗く（押せば切り替え） */
+.cmd-panel.selecting .cmd-btn:not(.active):not([disabled]) { opacity: .6; }
+.cmd-panel.selecting .cmd-btn:not(.active):not([disabled]):hover { opacity: 1; }
+.cmd-btn.active { outline: 2px solid #d6c9ff; outline-offset: -1px; box-shadow: 0 0 14px var(--glow); filter: brightness(1.2); }
 .cmd-btn.attack { border-left-color: #fff; background: linear-gradient(180deg, rgba(80, 60, 170, .9), rgba(30, 20, 80, .95)); }
 .cmd-btn.skill.el-FIRE, .cmd-btn.quick.el-FIRE { border-left-color: var(--el-FIRE); }
 .cmd-btn.skill.el-WATER, .cmd-btn.quick.el-WATER { border-left-color: var(--el-WATER); }
@@ -1001,7 +1013,7 @@ img.art-loading { visibility: hidden; }
   .party-focus .detail-art { height: 42vh; }
 }
 @media (max-width: 900px) {
-  .split, .story-layout { grid-template-columns: 1fr; }
+  .split, .split.detail-left, .story-layout { grid-template-columns: 1fr; }
   .detail-panel { position: static; order: -1; }
   .opp-grid { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; }
   .battle-bottom { grid-template-columns: 1fr; }
@@ -1565,6 +1577,7 @@ img.art-loading { visibility: hidden; }
   .story-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .party-layout { grid-template-columns: minmax(0, .9fr) minmax(0, 1.5fr); }
   .split { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .split.detail-left { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
   .story-stage, .story-side, .party-focus, .party-main, .split > * {
     max-height: calc(100vh - 60px); max-height: calc(100dvh - 60px); overflow-y: auto; min-height: 0;
   }
