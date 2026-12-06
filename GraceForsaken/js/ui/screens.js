@@ -228,7 +228,7 @@ const Screens = {
         el('button', { class: 'btn small ghost', 'data-se': 'cancel', text: 'タイトルへ', onclick: () => { App.stack = []; App.show(Screens.title, []); } }),
         el('a', { class: 'site-home', href: SITE_LINKS[0][1], text: 'ゲーム選択へ（SY GAMES）' }),
         el('div', { class: 'spacer' }),
-        el('span', { class: 'faint', text: 'Ver. 1.2.34' }),
+        el('span', { class: 'faint', text: 'Ver. 1.2.35' }),
       ]),
     ]);
     // 初めてメニューに来た時: アイコンと称号の説明
@@ -599,7 +599,7 @@ const Screens = {
               onclick: () => { party.push(focus.id); commit(); render(); },
             }),
             el('button', {
-              class: 'btn small', text: 'スキル振り直し',
+              class: 'btn small reroll-btn', text: 'スキル振り直し',
               onclick: () => Screens.openSkillReroll(focus, render),
             }),
           ],

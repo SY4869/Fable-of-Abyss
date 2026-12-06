@@ -71,6 +71,8 @@ const App = {
       overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
     }
     document.body.appendChild(overlay);
+    // チュートリアル: 説明している箇所だけを明るく残し、小窓はそこを避けて置く
+    if (opt.spotlight) Spotlight.attach(overlay, box, opt.spotlight);
     return close;
   },
 
@@ -208,7 +210,117 @@ function faceIcon(master, opt) {
   }, url ? [] : [el('span', { text: opt.glyph || '魔' })]);
 }
 
-/** 属性アイコン（菱形） */
+/**
+ * チュートリアルのスポットライト。
+ *   App.modal(..., { spotlight: { focus: ['.cmd-panel'], fallback: ['.battle-bottom'] } })
+ *   focus（見つからなければ fallback）に当たる画面上の要素だけを明るく残して周りを暗くし、
+ *   小窓はその箇所になるべく重ならない位置に置く。どちらも見つからなければ普通の小窓になる。
+ */
+const Spotlight = {
+  PAD: 6,
+  seq: 0,
+
+  /** selectors に当たる、画面に見えている要素 */
+  find(selectors) {
+    const out = [];
+    (selectors || []).forEach(s => document.querySelectorAll(s).forEach(n => {
+      if (n.closest('.overlay')) return;
+      const r = n.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      out.push(n);
+    }));
+    return out;
+  },
+
+  attach(overlay, box, spec) {
+    let nodes = this.find(spec.focus);
+    if (!nodes.length) nodes = this.find(spec.fallback);
+    if (!nodes.length) return;
+    // 画面外にあれば見える所までスクロールしてから測る
+    const r0 = nodes[0].getBoundingClientRect();
+    if (r0.top < 0 || r0.bottom > window.innerHeight) nodes[0].scrollIntoView({ block: 'center' });
+
+    const NS = 'http://www.w3.org/2000/svg';
+    const maskId = 'spot-mask-' + (++this.seq);
+    const layer = el('div', { class: 'spot-layer' });
+    overlay.insertBefore(layer, overlay.firstChild);
+    overlay.classList.add('spot');
+
+    const draw = () => {
+      if (!overlay.isConnected) { window.removeEventListener('resize', draw); return; }
+      const W = window.innerWidth, H = window.innerHeight, P = this.PAD;
+      const rects = nodes.filter(n => n.isConnected).map(n => n.getBoundingClientRect())
+        .filter(r => r.bottom > 0 && r.top < H && r.right > 0 && r.left < W)
+        .map(r => ({ x: r.left - P, y: r.top - P, w: r.width + P * 2, h: r.height + P * 2 }));
+
+      // 暗幕（穴あき）と、穴のふちの光
+      clear(layer);
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('width', W); svg.setAttribute('height', H);
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      const mk = (tag, attrs) => {
+        const n = document.createElementNS(NS, tag);
+        Object.keys(attrs).forEach(k => n.setAttribute(k, attrs[k]));
+        return n;
+      };
+      const mask = mk('mask', { id: maskId });
+      mask.appendChild(mk('rect', { x: 0, y: 0, width: W, height: H, fill: '#fff' }));
+      rects.forEach(r => mask.appendChild(mk('rect', { x: r.x, y: r.y, width: r.w, height: r.h, rx: 8, fill: '#000' })));
+      const defs = mk('defs', {});
+      defs.appendChild(mask);
+      svg.appendChild(defs);
+      svg.appendChild(mk('rect', { x: 0, y: 0, width: W, height: H, fill: 'rgba(3, 3, 10, .8)', mask: 'url(#' + maskId + ')' }));
+      layer.appendChild(svg);
+      rects.forEach(r => layer.appendChild(el('div', {
+        class: 'spot-ring', style: 'left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px',
+      })));
+
+      // 小窓の位置: 幅（広い／画面の半分）× 上・中央・下 × 中央・左・右 のうち、
+      // 明るい箇所との重なりが最も小さい所（同じなら広い方・先に挙げた位置）
+      const M = 14;
+      const maxH = Math.max(160, H - M * 2);
+      const widths = [Math.min(720, W - M * 2)];
+      if (W >= 560) widths.push(Math.min(440, Math.floor((W - M * 3) / 2)));
+      const overlap = (x, y, bw, bh) => rects.reduce((s, r) => {
+        const ox = Math.max(0, Math.min(x + bw, r.x + r.w) - Math.max(x, r.x));
+        const oy = Math.max(0, Math.min(y + bh, r.y + r.h) - Math.max(y, r.y));
+        return s + ox * oy;
+      }, 0);
+      const measure = (w, mh) => {
+        box.style.left = '0px'; box.style.top = '0px';
+        box.style.maxWidth = 'none'; box.style.width = w + 'px';
+        box.style.maxHeight = mh + 'px';
+        return box.offsetHeight;
+      };
+      let best = null;
+      widths.forEach(bw => {
+        const bh = measure(bw, maxH);
+        const xs = [(W - bw) / 2, M, W - bw - M];
+        const ys = [(H - bh) / 2, M, H - bh - M];
+        ys.forEach(y => xs.forEach(x => {
+          const o = overlap(x, y, bw, bh);
+          if (!best || o < best.o - 1) best = { x: x, y: y, o: o, w: bw, mh: maxH };
+        }));
+      });
+      // どこに置いても重なる時は、明るい箇所の上か下の空きに収める（十分な高さがあれば。中はスクロール）
+      if (best.o > 0 && rects.length) {
+        const topBand = Math.min.apply(null, rects.map(r => r.y)) - M * 2;
+        const bottomStart = Math.max.apply(null, rects.map(r => r.y + r.h)) + M;
+        const bottomBand = H - bottomStart - M;
+        const band = Math.max(topBand, bottomBand);
+        if (band >= 200) best = { x: (W - widths[0]) / 2, y: topBand >= bottomBand ? M : bottomStart, w: widths[0], mh: band };
+      }
+      measure(best.w, best.mh);
+      box.style.left = Math.max(M, Math.round(best.x)) + 'px';
+      box.style.top = Math.max(M, Math.round(best.y)) + 'px';
+    };
+    draw();
+    // 画像の読み込みなどで配置がずれた時に合わせ直す
+    setTimeout(draw, 350);
+    window.addEventListener('resize', draw);
+  },
+};
+
 /**
  * 文章送りを Enter キーでも行う（ストーリー・戦闘中の会話）。
  * node が画面から外れたら自動で解除する。戻り値を呼ぶと解除。
@@ -228,6 +340,7 @@ function onEnterAdvance(node, fn) {
   return () => document.removeEventListener('keydown', h);
 }
 
+/** 属性アイコン（菱形） */
 function elementIcon(element) {
   return el('span', {
     class: 'el-icon el-' + element,

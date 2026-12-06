@@ -84,6 +84,7 @@ const BattleHelp = {
 // チュートリアル戦闘の解説（場面ごとに1回ずつ表示）
 //   const guide = TutorialGuide.create();
 //   guide.run(['start'], next) … まだ見せていない解説を順に出し、閉じたら next()
+//   spot … 説明している箇所（App.modal の spotlight。そこだけ明るく残して周りを暗くする）
 // ===================================================================
 
 /** 属性相性の図 */
@@ -105,6 +106,7 @@ function elementChart() {
 const TUTORIAL_PAGES = {
   placement: {
     title: '配置と射程',
+    spot: { focus: ['.prep-field'] },
     body: () => [
       '自陣・敵陣はそれぞれ「前衛・中衛・後衛」の3マス。キャラクターをドラッグ（またはタップで選んでからマスをタップ）して配置を決めます。',
       '各キャラクター毎に射程が決まっています。射程以内の敵にしか攻撃は届きません（射程1なら、前衛から敵の前衛だけ）。',
@@ -114,6 +116,7 @@ const TUTORIAL_PAGES = {
   },
   start: {
     title: '戦闘の流れ',
+    spot: { focus: ['.battle-hud .order-box'] },
     // ref … オプションの「チュートリアル」から開いた時（チュートリアル戦闘以外の話も含めて書く）
     body: (ref) => [
       '戦闘はラウンド制です。ラウンドごとに、速度の高いキャラクターから順に1回ずつ行動します。上部の TURN ORDER が行動の順番です。',
@@ -125,6 +128,7 @@ const TUTORIAL_PAGES = {
   },
   command: {
     title: 'コマンド',
+    spot: { focus: ['.cmd-panel'] },
     body: () => [
       '自分のキャラクターの番になったら、画面下のコマンドから行動を選びます。',
       '・通常攻撃 … MPを使わずに射程内の敵1体を攻撃。\n・スキル … MPを使って攻撃・回復・強化などを行う。\n・移動 … 隣のマスへ1つ動く。\n・待機 … 何もせずに手番を終える。',
@@ -133,6 +137,7 @@ const TUTORIAL_PAGES = {
   },
   quick: {
     title: 'クイックスキル',
+    spot: { focus: ['.cmd-btn.quick'], fallback: ['.cmd-panel'] },
     body: () => [
       '緑色の枠で表示される「QUICK」のスキルは、行動を消費しません。使ったあとも同じ手番で、続けて通常攻撃やスキルを選べます。',
       '同じクイックスキルは1回の手番で1度だけ。強化してから攻撃する、といった使い方ができます。',
@@ -140,6 +145,7 @@ const TUTORIAL_PAGES = {
   },
   element: {
     title: '属性相性',
+    spot: { focus: ['.help-btn'] },
     body: () => [
       '矢印の先の属性に攻撃すると、ダメージが ×' + CONFIG.ELEMENT_MULT + ' になります。不利による軽減はありません。',
       elementChart(),
@@ -148,6 +154,7 @@ const TUTORIAL_PAGES = {
   },
   status: {
     title: '状態',
+    spot: { focus: ['.actor-panel', '.help-btn'] },
     body: () => [
       'スキルによって、能力の上昇・低下や「洗脳」「隠密」「シールド」などの状態が付くことがあります。',
       'キャラクター情報欄に並ぶ状態タグをタップすると、その効果の説明が出ます。「（2R）」は残りラウンド数です。',
@@ -164,6 +171,7 @@ const TUTORIAL_PAGES = {
 const MENU_GUIDE_PAGES = {
   party: {
     title: 'パーティの組み方',
+    spot: { focus: ['.formation', '.party-list-drop'] },
     body: () => [
       '出撃する' + CONFIG.PARTY_SIZE + '人と、それぞれの立ち位置（前衛・中衛・後衛）を決める画面です。',
       '一覧からキャラクターを選び「編成する」で加入、「編成解除」で外れます。一覧のキャラクターを編成欄へドラッグしても加入できます（スマホは長押ししてからドラッグ）。',
@@ -172,6 +180,7 @@ const MENU_GUIDE_PAGES = {
   },
   preset: {
     title: '編成の保存と呼び出し',
+    spot: { focus: ['.party-presets'] },
     body: () => [
       '画面の SLOT 1〜3 に、今のパーティを3つまで保存できます。メンバーと立ち位置がまとめて保存されます。',
       '「保存」で今のパーティをそのスロットに保存します（保存済みのスロットは上書きの確認が出ます）。',
@@ -180,6 +189,7 @@ const MENU_GUIDE_PAGES = {
   },
   reroll: {
     title: 'スキル振り直し',
+    spot: { focus: ['.reroll-btn'], fallback: ['.party-focus'] },
     body: () => [
       'キャラクターは、6種のスキル候補のうち3種を習得しています。',
       'キャラクターを選んで「スキル振り直し」を押すと、' + CONFIG.SKILL_REROLL_COST + ' Soul で候補の中から好きな3種を選び直せます。キャラクター一覧の画面からも振り直せます。',
@@ -188,6 +198,7 @@ const MENU_GUIDE_PAGES = {
   },
   profile: {
     title: 'アイコンと称号',
+    spot: { focus: ['.player-plate'] },
     body: () => [
       '左上のプレイヤー名を押すと、アイコンと称号を変更できます（オプションの「アイコン・称号」からも開けます）。',
       '「アイコン」タブでは、所持しているキャラクターの顔から選べます。「自動」にすると、パーティ編成の先頭のキャラクターになります。',
@@ -221,7 +232,7 @@ const MenuGuide = {
           el('div', { class: 'row end', style: 'margin-top:14px' }, [
             el('button', { class: 'btn primary', onclick: () => { close(); go(); }, text: queue.length ? '次へ' : 'OK' }),
           ]),
-        ]), { persistent: true });
+        ]), { persistent: true, spotlight: page.spot });
       };
       go();
     }, 400);
@@ -244,7 +255,7 @@ const TutorialGuide = {
         el('div', { class: 'row end', style: 'margin-top:14px' }, [
           el('button', { class: 'btn primary', onclick: () => { close(); open = false; done(); }, text: 'OK' }),
         ]),
-      ]), { persistent: true });
+      ]), { persistent: true, spotlight: page.spot });
     };
     return {
       isShown: key => !!shown[key],

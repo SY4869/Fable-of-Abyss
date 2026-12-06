@@ -210,7 +210,7 @@ function createBattleView(cfg) {
   });
 
   const helpBtn = el('button', {
-    class: 'btn small ghost', text: '相性・状態',
+    class: 'btn small ghost help-btn', text: '相性・状態',
     onclick: () => BattleHelp.openGuide(),
   });
 
@@ -737,7 +737,7 @@ const BattleFlow = {
   placementScreen(opts, allies) {
     App.setBackground('battle', fieldScene(opts.field));
     let selected = null;
-    const fieldBox = el('div');
+    const fieldBox = el('div', { class: 'prep-field' });
     const infoBox = el('div', { class: 'prep-info panel frame' });
 
     const moveTo = (u, area) => {
@@ -938,7 +938,8 @@ const BattleFlow = {
     const start = BattleActions.capture(battle, () => battle.start());
     start.events.forEach(e => { if (e.t === 'log') view.appendLog(e.text, e.kind); });
     Object.assign(view.state, snapshot());
-    if (guide) setTimeout(() => guide.run(['start'], step), 300);
+    // チュートリアル: 盤面と TURN ORDER を描いてから「戦闘の流れ」を出す（説明箇所を明るく示すため）
+    if (guide) setTimeout(() => { if (view.root.isConnected) view.setState({}); guide.run(['start'], step); }, 300);
     else setTimeout(step, 0);
     return view.root;
   },

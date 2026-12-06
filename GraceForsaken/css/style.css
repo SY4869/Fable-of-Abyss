@@ -710,6 +710,25 @@ img.art-loading { visibility: hidden; }
   padding: 24px; max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto;
 }
 .modal.wide { max-width: 900px; }
+/* チュートリアルのスポットライト（説明している箇所だけ明るく残す） */
+.overlay.spot { background: transparent; overflow: hidden; }
+.spot-layer { position: fixed; inset: 0; pointer-events: none; }
+.spot-layer svg { position: absolute; inset: 0; display: block; }
+.spot-ring {
+  position: absolute; border: 2px solid #ffd36b; border-radius: 8px;
+  box-shadow: 0 0 16px rgba(255, 211, 107, .55), inset 0 0 12px rgba(255, 211, 107, .25);
+  animation: spot-pulse 1.4s ease-in-out infinite;
+}
+@keyframes spot-pulse { 50% { box-shadow: 0 0 26px rgba(255, 211, 107, .85), inset 0 0 16px rgba(255, 211, 107, .35); } }
+.overlay.spot .modal { position: fixed; margin: 0; width: 100%; padding: 16px 20px; box-shadow: 0 10px 40px rgba(0, 0, 0, .7); }
+.overlay.spot .modal h2 { font-size: 18px; }
+.overlay.spot .tutorial-text { margin: 0 0 6px; font-size: 13px; line-height: 1.6; }
+.overlay.spot .modal .row { margin-top: 8px !important; }
+/* 高さが足りない時は本文だけスクロールし、OK ボタンは常に見えるようにする */
+.overlay.spot .modal { display: flex; flex-direction: column; overflow: hidden; }
+.overlay.spot .modal > .tutorial-page { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+.overlay.spot .tutorial-page > div:not(.row):not(.tutorial-tag) { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
+.overlay.spot .tutorial-page > .row { flex-shrink: 0; }
 .modal h2 { margin: 0 0 4px; font-family: var(--serif); font-size: 21px; color: #fff; letter-spacing: .08em; }
 .modal .sub-en { font-family: var(--cinzel); font-size: 11px; letter-spacing: .3em; color: var(--silver-dim); margin-bottom: 14px; }
 .vol-row { display: grid; grid-template-columns: 70px 1fr 48px; gap: 12px; align-items: center; margin: 10px 0; }
@@ -762,6 +781,14 @@ img.art-loading { visibility: hidden; }
 .cell.selectable, .cell.movable { cursor: pointer; }
 .cell.selectable:hover, .cell.movable:hover, .cell.drop-hover { border-color: #fff; box-shadow: inset 0 0 26px rgba(170, 140, 255, .55), 0 0 14px var(--glow); }
 .cell.movable { border-style: dashed; border-color: #8f7cff; }
+/* マスを選ぶ範囲攻撃・移動: 選べるマスを攻撃の対象と同じ黄色で示す */
+.cell.in-range.selectable {
+  border-color: #ffd36b; box-shadow: inset 0 0 22px rgba(255, 200, 100, .35), 0 0 10px rgba(255, 200, 100, .4);
+  background-color: rgba(255, 211, 107, .06);
+}
+.cell.in-range.selectable .cell-label b::before { content: "▼ "; color: #ffd36b; }
+.cell.in-range.selectable:hover { border-color: #fff3c4; box-shadow: inset 0 0 28px rgba(255, 200, 100, .55), 0 0 16px rgba(255, 200, 100, .7); }
+.cell.selectable .token { border-color: rgba(255, 211, 107, .7); }
 
 /* マス内のトークン配置：人数に応じて列数を増やしマスの外へはみ出さない */
 .cell-units {
@@ -794,7 +821,16 @@ img.art-loading { visibility: hidden; }
   color: #ffd36b; font-size: 10px; animation: bob .8s ease-in-out infinite; z-index: 2;
 }
 @keyframes bob { 50% { transform: translate(-50%, -3px); } }
-.token.affected { border-color: #b9a6ff; box-shadow: 0 0 14px var(--glow); }
+/* 自分自身・全体が対象のスキル: 攻撃の対象と同じく黄色で示す（手番中の白い点滅より優先） */
+.token.affected, .token.active.affected {
+  border-color: #ffd36b; box-shadow: 0 0 0 1px #ffd36b, 0 0 14px rgba(255, 200, 100, .6);
+  animation: affected-pulse 1.6s ease-in-out infinite;
+}
+@keyframes affected-pulse { 50% { box-shadow: 0 0 0 1px #ffd36b, 0 0 24px rgba(255, 200, 100, .9); } }
+.token.affected::before {
+  content: "▼"; position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+  color: #ffd36b; font-size: 10px; animation: bob .8s ease-in-out infinite; z-index: 2;
+}
 .token.selected { border-color: #d6c9ff; box-shadow: 0 0 0 1px #d6c9ff, 0 0 14px var(--glow); }
 .tk-face { position: relative; }
 .tk-face .el-icon { position: absolute; left: 3px; bottom: 3px; width: 14px; height: 14px; }
