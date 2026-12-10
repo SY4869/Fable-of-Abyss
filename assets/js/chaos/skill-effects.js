@@ -202,7 +202,7 @@ function applySelfBuff(fighter, def, effect) {
       sourceSkill: def.name, stat, value: BUFF_MAGNITUDE[effect.magnitude], remaining: def.durationSeconds,
     }));
   }
-  // 自分に付く真偽フラグ（必中・瞬歩の「攻撃が必ず当たる」など）
+  // 自分に付く真偽フラグ（エリアスラッシュ・瞬歩の「別レーンにも当たる」など）
   for (const [flag, on] of Object.entries(effect.flags ?? {})) {
     if (on) fighter.addEffect(new ActiveEffect({ sourceSkill: def.name, flag, remaining: def.durationSeconds }));
   }
@@ -274,6 +274,8 @@ function applyEnemyDebuff(opponent, def, effect) {
 export function canActivateSkill(fighter, skillInstance) {
   if (!skillInstance.isReady) return false;
   const effect = skillInstance.definition.effect;
+  // 必中を受けている間は、回避の代わりに撃つ即応反射/即応反撃も使えない
+  if (effect.kind === 'evadeSkill' && fighter.hasFlag('dodgeDisabled')) return false;
   if (effect.requires?.selfBuffActive) {
     return fighter.hasSelfBuffFromSkill(effect.requires.selfBuffActive);
   }

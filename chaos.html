@@ -11,7 +11,8 @@
 
   gtag('config', 'G-E8NNJSYXE3');
 </script>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- 拡大縮小を許すとダブルタップで画面が拡大され、戦闘中の連打が成り立たない -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#050409">
 <title>カオスソードガーデン｜1対1の剣戟バトルRPG</title>
 <meta name="description" content="ステータスとスキルを組み立てて挑む、1対1のリアルタイム剣戟バトル。全5戦の勝ち抜きと、条件を満たすと現れる裏ボス。ブラウザだけで遊べる無料ゲームです。">
@@ -26,6 +27,8 @@
 <link rel="stylesheet" href="assets/css/chaos/style.css">
 <link rel="stylesheet" href="assets/css/chaos/battle.css">
 <link rel="stylesheet" href="assets/css/chaos/story.css">
+<!-- スマホ対応（最後に読み込んで上書きする） -->
+<link rel="stylesheet" href="assets/css/chaos/mobile.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -117,7 +120,8 @@
         <li>敵が<b class="c-startup">オレンジに光ったら攻撃の予兆</b>です。頭上のゲージが満タンになる瞬間に当たります。ガードか回避を合わせましょう。</li>
         <li>敵が<b class="c-recovery">暗くなって「スキ！」と出たら反撃のチャンス</b>。技を空振った直後は無防備です。</li>
         <li><b>ガードは何もしていない時だけ</b>構えられます。技を振っている間や移動中は守れないので、振る前に受けるか避けるかを決めましょう。</li>
-        <li><b>左右キーで移動</b>できます。相手とレーンがずれていれば攻撃は当たりません。</li>
+        <li><b><span class="pc-only">左右キー</span><span class="touch-only">◀ ▶ ボタン</span>で移動</b>できます。相手とレーンがずれていれば攻撃は当たりません。</li>
+        <li class="touch-only">スマホでは画面のボタンで操作します。<b>スキルは左の丸いアイコンをタップ</b>、<b>ガードは押している間だけ</b>構えます。</li>
         <li>大きな攻撃を受けると、出しかけた技が<b class="c-recovery">中断（ひるみ）</b>されます。これは自分も敵も同じです。強い技ほど発生が遅いので、撃つ隙を作ってから狙いましょう。</li>
       </ul>
     </div>
@@ -239,7 +243,8 @@
 
 <!-- ===== オプション（キー設定 / 音量） ===== -->
 <section id="options" class="panel hidden">
-  <div class="setup-block">
+  <!-- キー設定はキーボード専用なので、スマホでは出さない -->
+  <div class="setup-block pc-only">
     <h2>キー設定<span class="hint">（枠をクリックしてから、割り当てたいキーを押してください）</span></h2>
     <div id="key-config"></div>
     <p class="keyconfig-note" id="keyconfig-note"></p>
@@ -272,7 +277,7 @@
     <div class="ending-bg"></div>
     <div class="ending-vignette"></div>
     <div id="ending-roll"></div>
-    <div id="ending-hint">クリック または Esc でスキップ</div>
+    <div id="ending-hint"><span class="pc-only">クリック または Esc でスキップ</span><span class="touch-only">タップでスキップ</span></div>
   </div>
 </section>
 
@@ -322,10 +327,13 @@
       <span id="story-place"></span>
     </div>
 
+    <!-- スマホには Esc キーが無いので、会話を飛ばすボタンを出す -->
+    <button id="story-skip" type="button" class="sub-button touch-only">スキップ ▶▶</button>
+
     <div id="story-window">
       <div id="story-speaker"></div>
       <p id="story-text"></p>
-      <div id="story-hint">クリック / Enter で次へ　（Escでスキップ）</div>
+      <div id="story-hint"><span class="pc-only">クリック / Enter で次へ　（Escでスキップ）</span><span class="touch-only">タップで次へ</span></div>
     </div>
   </div>
 </section>
@@ -465,6 +473,22 @@
     </div>
 
     <!-- キー設定に追従させるため main.js が生成する -->
+    <!-- スマホ用の操作ボタン（touch-mode のときだけ表示）。
+         スキルは戦闘画面左列のアイコンを直接タップする -->
+    <div id="touch-controls">
+      <div class="tc-cluster tc-left">
+        <button type="button" class="tc-btn tc-move" data-action="moveLeft" aria-label="左に移動">◀</button>
+        <button type="button" class="tc-btn tc-move" data-action="moveRight" aria-label="右に移動">▶</button>
+        <button type="button" class="tc-btn tc-guard" data-hold="guard">ガード</button>
+        <button type="button" class="tc-btn tc-dodge" data-action="dodge">回避</button>
+      </div>
+      <div class="tc-cluster tc-right">
+        <button type="button" class="tc-btn tc-attack" data-action="thrust">突き</button>
+        <button type="button" class="tc-btn tc-attack" data-action="horizontal">横振り</button>
+        <button type="button" class="tc-btn tc-attack" data-action="vertical">縦振り</button>
+      </div>
+    </div>
+
     <div id="key-guide"></div>
 
     <div id="log"></div>

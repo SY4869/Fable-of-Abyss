@@ -8,7 +8,7 @@ import {
   NORMAL_ATTACKS, getDodgeToleranceSeconds, MATCH_CONFIG, CHARACTERS, SKILLS,
   FLINCH_DAMAGE_RATIO, FLINCH_DURATION_SEC,
   MOVE_STARTUP_SEC, MOVE_RECOVERY_SEC, calculateBattleScore,
-  getSpeedActionMultiplier,
+  getSpeedActionMultiplier, CPU_ATTACK_STARTUP_MULTIPLIER,
 } from './data.js';
 import { ActionState } from './models.js';
 import {
@@ -24,6 +24,15 @@ import {
  */
 function speedMultiplierOf(fighter) {
   return getSpeedActionMultiplier(fighter.getEffectiveStat('speed'));
+}
+
+/**
+ * CPUの攻撃だけ発生（溜め）を長くする倍率。
+ * 敵の攻撃が速すぎて反応できなかったための調整。バフや移動には掛けない。
+ * @param {boolean} isAttack ダメージを与える行動か
+ */
+function cpuAttackStartupMultiplierOf(fighter, isAttack) {
+  return fighter.isCpu && isAttack ? CPU_ATTACK_STARTUP_MULTIPLIER : 1;
 }
 
 /**
@@ -124,7 +133,8 @@ export class BattleRound {
     this._beginAction(fighter, {
       kind: 'normal',
       name: attackType,
-      startupSeconds: def.startup * getStartupMultiplier(fighter) * getEnemyStartupSlowMultiplier(fighter) * speedMult,
+      startupSeconds: def.startup * getStartupMultiplier(fighter) * getEnemyStartupSlowMultiplier(fighter) * speedMult
+        * cpuAttackStartupMultiplierOf(fighter, true),
       recoverySeconds: def.recovery * getRecoveryMultiplier(fighter) * speedMult,
       // 補正前の後隙。スピードやバフで秒数が伸び縮みしても
       // 「元が重い技か」を判断できるようにAIが参照する
@@ -155,11 +165,13 @@ export class BattleRound {
 
     const recoveryOverride = getRecoveryOverrideSeconds(fighter, def);
     const speedMult = speedMultiplierOf(fighter);
+    const isAttack = def.effect?.kind === 'damage' || def.effect?.kind === 'special';
     this._beginAction(fighter, {
       kind: 'skill',
       name: skillName,
       skillInstance,
-      startupSeconds: def.startupSeconds * getStartupMultiplier(fighter) * getEnemyStartupSlowMultiplier(fighter) * speedMult,
+      startupSeconds: def.startupSeconds * getStartupMultiplier(fighter) * getEnemyStartupSlowMultiplier(fighter) * speedMult
+        * cpuAttackStartupMultiplierOf(fighter, isAttack),
       recoverySeconds: (recoveryOverride ?? def.recoverySeconds) * getRecoveryMultiplier(fighter) * speedMult,
       baseRecoverySeconds: recoveryOverride ?? def.recoverySeconds,
     });
@@ -210,8 +222,17 @@ export class BattleRound {
     return true;
   }
 
-  /** 相手の攻撃判定タイミングに合わせて入力する回避（要件定義.md 3.3） */
+  /**
+   * 相手の攻撃判定タイミングに合わせて入力する回避（要件定義.md 3.3）
+   *
+   * 何もしていないとき（IDLE）にしか回避できない。ガード・即応反射/即応反撃と同じ条件。
+   * 以前は状態を見ていなかったため、後隙・発生中・移動中でも回避できてしまい、
+   * 「技を振ってから回避で後隙を消す」ことができた（2026年12月に修正）。
+   */
   declareDodge(fighter) {
+    if (!fighter.isIdle) return false;
+    // 必中を受けている間は回避できない
+    if (fighter.hasFlag('dodgeDisabled')) return false;
     // 受付中に押し直せると、連打で受付時間を延ばし続けて何でも避けられてしまう
     if (this._isDodgeWindowOpen(fighter)) return false;
     fighter.isGuarding = false;         // 回避に切り替えたらガードは解ける
@@ -295,7 +316,7 @@ export class BattleRound {
   }
 
   _resolveJudgment(attacker, defender, action) {
-    // 「別レーンにも攻撃が当たる」（必中・瞬歩）。
+    // 「別レーンにも攻撃が当たる」（エリアスラッシュ・瞬歩）。
     // レーンのずれは無視するが、回避は従来どおり間に合う（データ一覧.xlsx の補足）。
     const alwaysHit = attacker.hasFlag('alwaysHit');
 
@@ -354,7 +375,7 @@ export class BattleRound {
       const isGuarded = !damageInfo.ignoresGuard && defender.isGuarding && !defender.hasFlag('guardDisabled');
       if (isGuarded) {
         damage *= defender.getGuardDamageMultiplier();
-        // 必中・瞬歩は別レーンにも届く代わりに、ガードされると通常の軽減に加えて半減する
+        // エリアスラッシュ・瞬歩は別レーンにも届く代わりに、ガードされると通常の軽減に加えて半減する
         if (attacker.hasFlag('halvedWhenGuarded')) damage *= 0.5;
         defender.lastGuardDamageTaken = damage;
         guardedAny = true;

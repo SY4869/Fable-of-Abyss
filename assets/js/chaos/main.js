@@ -23,6 +23,7 @@ import {
   SECRET_BOSS_UNLOCK_SCENE, ENDING_ROLL, isInnerVoice,
 } from './story.js';
 import { canActivateSkill } from './skill-effects.js';
+import { TouchControls, watchTouchMode } from './touch-controls.js';
 
 const NO_SWAP = '__none__';
 
@@ -169,6 +170,10 @@ let rankingSource = 'global';
 const input = new InputHandler(keyConfig);
 const sound = new SoundManager();
 
+// スマホ（タッチ操作が主の端末）では body に touch-mode を付け、画面のボタンで操作する
+watchTouchMode();
+const touchControls = new TouchControls(el('touch-controls'), el('skill-bar'), input);
+
 /** 進行中のマッチ（自由対戦モードでは null） */
 let match = null;
 /** 進行中の1戦闘のループ状態 */
@@ -197,6 +202,8 @@ function showScreen(name) {
   }
   // タイトル画面ではロゴが絵の中にあるので、ページ見出しは隠す
   dom.appHeader.classList.toggle('on-title', name === 'title');
+  // スマホの戦闘画面は余白を詰めて全面に出すので、CSS から今の画面を参照できるようにする
+  document.body.dataset.screen = name;
 
   currentScreen = name;
   applyScreenBgm(name);
@@ -317,6 +324,11 @@ function finishStory() {
 
 function initStoryUI() {
   dom.storyScene.addEventListener('click', advanceStory);
+  // スマホ用のスキップボタン（Esc キーの代わり）。押下が会話送りに伝わらないよう止める
+  el('story-skip').addEventListener('click', (e) => {
+    e.stopPropagation();
+    skipStory();
+  });
   window.addEventListener('keydown', (e) => {
     if (!storyScene) return;
     if (e.code === 'Escape') {
@@ -373,7 +385,9 @@ function initSetupScreen() {
   dom.rewardSelect.addEventListener('change', onSwapSelectionChange);
 
   // 最初の操作を拾ってBGMを解禁する（ブラウザの自動再生制限への対応）
+  // スマホのタッチボタンは pointerdown で動き click を出さないため、touchend でも拾う
   document.addEventListener('click', unlockAudio, { once: true });
+  document.addEventListener('touchend', unlockAudio, { once: true });
   document.addEventListener('keydown', unlockAudio, { once: true });
 
   dom.titleStart.addEventListener('click', () => { showSetupStep(1); showScreen('setup'); });
@@ -1047,6 +1061,7 @@ function setupSession(round, player, enemy, aiRoundNumber) {
   ui.render(round.time);
   input.reset();
   input.attach();
+  touchControls.reset();
   session.rafId = requestAnimationFrame(frame);
 }
 
@@ -1063,6 +1078,7 @@ function frame(timestamp) {
   session.enemyAI.update(session.round, dt);
   session.round.tick(dt);
   ui.render(session.round.time);
+  touchControls.render(session.player);
 
   if (session.round.finished) {
     finishRound();

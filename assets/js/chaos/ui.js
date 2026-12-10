@@ -26,10 +26,14 @@ import { keyLabel, SKILL_ACTION_IDS } from './input.js';
 /** これ以上の後隙は「反撃チャンス」として強調する（ai.js の反撃判定と同じ閾値） */
 const PUNISHABLE_RECOVERY = RECOVERY_TIME['中'];
 
-/** レーンが1つ違うごとに、敵が画面上でどれだけ横にずれて見えるか */
+/**
+ * レーンが1つ違うごとに、敵が画面上でどれだけ横にずれて見えるか（PC幅での値）。
+ * 実際には足元のマス目（#lane-field）の1マス幅に合わせる。スマホでは画面が狭く
+ * マスも縮むため、固定値のままだと敵の立ち位置とマスがずれる。
+ */
 const ENEMY_LANE_OFFSET_PX = 190;
 
-/** 自分が横移動した時に背景を流す量（カメラが動いた感じを出す） */
+/** 自分が横移動した時に背景を流す量（カメラが動いた感じを出す。PC幅での値） */
 const BACKGROUND_PARALLAX_PX = 26;
 
 /** 溜めから踏み込みに切り替わる進行度（発生時間に対する割合） */
@@ -61,7 +65,7 @@ const FLAG_LABELS = Object.freeze({
   guardDisabled: '防封',
   dodgeDisabled: '回封',
   visualObstruction: '盲',
-  alwaysHit: '必中',
+  alwaysHit: 'エリア', // エリアスラッシュ・瞬歩（別レーンにも当たる）
 });
 
 /** 保持者にとって有利なフラグ（不利フラグと色分けするため） */
@@ -483,6 +487,7 @@ class SkillBar {
 
       const el = document.createElement('div');
       el.className = 'skill-icon';
+      el.dataset.slot = String(index); // スマホではアイコンをタップして発動する
       el.style.setProperty('--icon-light', light);
       el.style.setProperty('--icon-dark', dark);
       el.innerHTML = `
@@ -606,23 +611,44 @@ export class BattleUI {
     const enemy = this.panels.enemy.fighter;
     const e = this.elements;
 
+    const lanePx = this._laneOffsetPx();
     const diff = enemy.lane - player.lane;
-    e.enemyActor.style.transform = `translateX(calc(-50% + ${diff * ENEMY_LANE_OFFSET_PX}px))`;
+    e.enemyActor.style.transform = `translateX(calc(-50% + ${diff * lanePx}px))`;
 
     // 足元のマスもカメラと一緒に流す。こうしないと敵の立ち位置とマスがずれる
     if (e.laneField) {
-      const shift = (INITIAL_LANE - player.lane) * ENEMY_LANE_OFFSET_PX;
+      const shift = (INITIAL_LANE - player.lane) * lanePx;
       e.laneField.style.transform = `translateX(calc(-50% + ${shift}px))`;
     }
 
     // 背景を逆方向に少し流して、自分が横に動いた感じを出す
     if (e.stageBg) {
-      const parallax = (INITIAL_LANE - player.lane) * BACKGROUND_PARALLAX_PX;
+      const parallax = (INITIAL_LANE - player.lane) * BACKGROUND_PARALLAX_PX * (lanePx / ENEMY_LANE_OFFSET_PX);
       e.stageBg.style.transform = `translateX(${parallax}px)`;
     }
 
     this._paintLaneRow(e.playerLanes, player.lane, diff === 0);
     this._paintLaneRow(e.enemyLanes, enemy.lane, diff === 0);
+  }
+
+  /**
+   * 1レーン分の横幅（px）。足元のマス目の実寸から求める。
+   * 毎フレーム寸法を読むとレイアウトの再計算が走るため、大きさが変わった時だけ測り直す。
+   */
+  _laneOffsetPx() {
+    const field = this.elements.laneField;
+    if (!field) return ENEMY_LANE_OFFSET_PX;
+    if (!this._laneResizeObserver && typeof ResizeObserver !== 'undefined') {
+      this._laneResizeObserver = new ResizeObserver(() => { this._lanePxCache = null; });
+      this._laneResizeObserver.observe(field);
+    }
+    if (this._lanePxCache == null) {
+      const width = field.offsetWidth;
+      // 非表示中（幅0）は測れないので、PC幅の値で代用して次のフレームで測り直す
+      if (width <= 0) return ENEMY_LANE_OFFSET_PX;
+      this._lanePxCache = width / 3;
+    }
+    return this._lanePxCache;
   }
 
   _paintLaneRow(row, occupiedLane, aligned) {

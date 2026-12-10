@@ -181,6 +181,8 @@ export class InputHandler {
     this.heldKeys = new Set();
     this.pressQueue = [];
     this.enabled = false;
+    // 画面上のタッチボタンで押されているガード（キーボードのガードとどちらかが押されていれば構える）
+    this.virtualGuardHeld = false;
 
     this._onKeyDown = (e) => {
       if (!this.enabled) return;
@@ -197,7 +199,7 @@ export class InputHandler {
     };
 
     // ウィンドウからフォーカスが外れた際に「押しっぱなし」が残らないようにする
-    this._onBlur = () => this.heldKeys.clear();
+    this._onBlur = () => { this.heldKeys.clear(); this.virtualGuardHeld = false; };
   }
 
   attach(target = window) {
@@ -222,8 +224,25 @@ export class InputHandler {
     return presses;
   }
 
-  /** ガードキーが押されているか */
+  /**
+   * タッチ操作（スマホ）からの入力。キーボードと同じキューに積むので、
+   * 戦闘側はどちらから押されたかを区別しなくてよい。
+   * @param {string} actionId ACTIONS の id（例: 'thrust' / 'skill2'）
+   */
+  pressAction(actionId) {
+    if (!this.enabled) return;
+    const action = ACTIONS.find((a) => a.id === actionId);
+    if (action) this.pressQueue.push(action);
+  }
+
+  /** タッチのガードボタンを押している/離した */
+  setVirtualGuard(held) {
+    this.virtualGuardHeld = this.enabled && held;
+  }
+
+  /** ガードキー（またはタッチのガードボタン）が押されているか */
   get isGuardHeld() {
+    if (this.virtualGuardHeld) return true;
     const code = this.keyConfig.getKey('guard');
     return code != null && this.heldKeys.has(code);
   }
@@ -231,5 +250,6 @@ export class InputHandler {
   reset() {
     this.heldKeys.clear();
     this.pressQueue = [];
+    this.virtualGuardHeld = false;
   }
 }
