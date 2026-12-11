@@ -2555,6 +2555,19 @@ function fillResult(kind){
     }
   }
 }
+/* 全編クリアの成績を X の投稿画面に渡す。投稿するかどうかは X 側で本人が決める */
+function shareClear(){
+  var text='『フェイブル・オブ・アビス』を全編クリアしました！\n'+
+    '難度：'+DF.n+'／得点：'+G.score.toLocaleString()+'\n'+
+    '撃破ゲージ：'+G.bestCards+' / 22／やり直し：'+G.continues+'回\n'+
+    '#FABLEOFABYSS';
+  var url='https://x.com/intent/post?text='+encodeURIComponent(text)+
+    '&url='+encodeURIComponent('https://sygames.net/fable.html');
+  /* 'noopener' を第3引数に渡すと戻り値が常に null になり失敗と区別できないので、開いてから切る */
+  var w=window.open(url,'_blank');
+  if(w) w.opener=null;
+  else location.href=url;   /* ポップアップを止められたときは同じタブで開く */
+}
 function retryStage(){ G.continues++; G.score=0; startStage(); }
 function backToTitle(){ G.state='title'; showScreen('title'); setBGM('prologue'); }
 function newGame(){
@@ -2672,6 +2685,7 @@ function bind(){
   $('btn-retry').onclick=function(){ sfx('ui'); retryStage(); };
   $('btn-title').onclick=function(){ sfx('ui'); backToTitle(); };
   $('btn-title2').onclick=function(){ sfx('ui'); backToTitle(); };
+  $('btn-share').onclick=function(){ sfx('ui'); shareClear(); };
   $('btn-resume').onclick=function(){ G.state='play'; showScreen(null); };
   /* 中断からのやり直し。敗北からの retryStage と同じ扱いにして、
      止めて仕切り直すほうが得になる状況を作らない */
