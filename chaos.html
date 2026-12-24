@@ -120,8 +120,8 @@
         <li>敵が<b class="c-startup">オレンジに光ったら攻撃の予兆</b>です。頭上のゲージが満タンになる瞬間に当たります。ガードか回避を合わせましょう。</li>
         <li>敵が<b class="c-recovery">暗くなって「スキ！」と出たら反撃のチャンス</b>。技を空振った直後は無防備です。</li>
         <li><b>ガードは何もしていない時だけ</b>構えられます。技を振っている間や移動中は守れないので、振る前に受けるか避けるかを決めましょう。</li>
-        <li><b><span class="pc-only">左右キー</span><span class="touch-only">◀ ▶ ボタン</span>で移動</b>できます。相手とレーンがずれていれば攻撃は当たりません。</li>
-        <li class="touch-only">スマホでは画面のボタンで操作します。<b>スキルは左の丸いアイコンをタップ</b>、<b>ガードは押している間だけ</b>構えます。</li>
+        <li><b><span class="pc-only">左右キー</span><span class="touch-only">左右フリック</span>で移動</b>できます。相手とレーンがずれていれば攻撃は当たりません。</li>
+        <li class="touch-only">スマホでは戦闘画面を<b>左右にフリックで移動、上でガード、下で回避</b>します。ガードは指を離しても、<b>次の操作をするまで</b>続きます。スキルと通常攻撃は画面下のボタンをタップします。</li>
         <li>大きな攻撃を受けると、出しかけた技が<b class="c-recovery">中断（ひるみ）</b>されます。これは自分も敵も同じです。強い技ほど発生が遅いので、撃つ隙を作ってから狙いましょう。</li>
       </ul>
     </div>
@@ -474,19 +474,15 @@
 
     <!-- キー設定に追従させるため main.js が生成する -->
     <!-- スマホ用の操作ボタン（touch-mode のときだけ表示）。
-         スキルは戦闘画面左列のアイコンを直接タップする -->
+         移動・ガード・回避はフリックで行う。
+         スキルアイコン（#skill-bar）は touch-controls.js がこの先頭へ移す -->
     <div id="touch-controls">
-      <div class="tc-cluster tc-left">
-        <button type="button" class="tc-btn tc-move" data-action="moveLeft" aria-label="左に移動">◀</button>
-        <button type="button" class="tc-btn tc-move" data-action="moveRight" aria-label="右に移動">▶</button>
-        <button type="button" class="tc-btn tc-guard" data-hold="guard">ガード</button>
-        <button type="button" class="tc-btn tc-dodge" data-action="dodge">回避</button>
-      </div>
-      <div class="tc-cluster tc-right">
+      <div class="tc-attacks">
         <button type="button" class="tc-btn tc-attack" data-action="thrust">突き</button>
         <button type="button" class="tc-btn tc-attack" data-action="horizontal">横振り</button>
         <button type="button" class="tc-btn tc-attack" data-action="vertical">縦振り</button>
       </div>
+      <div class="tc-hint">フリック： ←→ 移動　↑ ガード　↓ 回避</div>
     </div>
 
     <div id="key-guide"></div>

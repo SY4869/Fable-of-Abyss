@@ -181,7 +181,8 @@ export class InputHandler {
     this.heldKeys = new Set();
     this.pressQueue = [];
     this.enabled = false;
-    // 画面上のタッチボタンで押されているガード（キーボードのガードとどちらかが押されていれば構える）
+    // フリックで構えたガード。指を離しても続き、次の操作が入った時に解ける
+    // （キーボードのガードとどちらかが有効なら構える）
     this.virtualGuardHeld = false;
 
     this._onKeyDown = (e) => {
@@ -191,6 +192,7 @@ export class InputHandler {
       e.preventDefault(); // Spaceでのページスクロール等を抑止
       if (e.repeat) return; // OSのキーリピートは押下イベントとして扱わない
       this.heldKeys.add(e.code);
+      this.virtualGuardHeld = false; // 次の操作が入ったので、フリックのガードは解く
       this.pressQueue.push(binding);
     };
 
@@ -232,15 +234,17 @@ export class InputHandler {
   pressAction(actionId) {
     if (!this.enabled) return;
     const action = ACTIONS.find((a) => a.id === actionId);
-    if (action) this.pressQueue.push(action);
+    if (!action) return;
+    this.virtualGuardHeld = false; // 次の操作が入ったので、フリックのガードは解く
+    this.pressQueue.push(action);
   }
 
-  /** タッチのガードボタンを押している/離した */
-  setVirtualGuard(held) {
-    this.virtualGuardHeld = this.enabled && held;
+  /** フリックでガードを構える。次に pressAction などの操作が入るまで続く */
+  latchGuard() {
+    if (this.enabled) this.virtualGuardHeld = true;
   }
 
-  /** ガードキー（またはタッチのガードボタン）が押されているか */
+  /** ガードキーが押されているか、フリックのガードが続いているか */
   get isGuardHeld() {
     if (this.virtualGuardHeld) return true;
     const code = this.keyConfig.getKey('guard');

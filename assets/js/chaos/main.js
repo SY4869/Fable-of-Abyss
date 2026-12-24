@@ -170,9 +170,12 @@ let rankingSource = 'global';
 const input = new InputHandler(keyConfig);
 const sound = new SoundManager();
 
-// スマホ（タッチ操作が主の端末）では body に touch-mode を付け、画面のボタンで操作する
-watchTouchMode();
-const touchControls = new TouchControls(el('touch-controls'), el('skill-bar'), input);
+// スマホ（タッチ操作が主の端末）では body に touch-mode を付け、フリックと画面下のボタンで操作する
+const touchControls = new TouchControls(
+  { field: el('field'), root: el('touch-controls'), skillBar: el('skill-bar') },
+  input
+);
+watchTouchMode((isTouch) => touchControls.setTouchMode(isTouch));
 
 /** 進行中のマッチ（自由対戦モードでは null） */
 let match = null;
@@ -1078,7 +1081,6 @@ function frame(timestamp) {
   session.enemyAI.update(session.round, dt);
   session.round.tick(dt);
   ui.render(session.round.time);
-  touchControls.render(session.player);
 
   if (session.round.finished) {
     finishRound();

@@ -6,8 +6,9 @@
  * touch-mode は js/touch-controls.js が (hover: none) and (pointer: coarse) で判定して付ける。
  *
  * 戦闘画面は縦横どちらの向きでも遊べるようにしている。
- *   横向き … [移動・ガード・回避] [ステージ] [通常攻撃] の3列
- *   縦向き … ステージを縦長（3:4）にし、その下に操作ボタンを並べる
+ *   横向き … ステージの下に、スキル4つと通常攻撃3つを1列に並べる
+ *   縦向き … ステージを縦長（3:4）にし、その下にスキルと通常攻撃を2段で並べる
+ * 移動・ガード・回避はフリック操作なのでボタンは無い。
  */
 
 /* =========================================================
@@ -141,129 +142,113 @@ body.touch-mode #log { display: none; }
 /* キー表示はスマホでは意味がないので消す */
 body.touch-mode .slot-key { display: none; }
 
-/* スキルアイコンは押すボタンになる。長押しでの文字選択も抑える */
-body.touch-mode #skill-bar,
-body.touch-mode #touch-controls {
+/* フリックとタップの最中に、画面のスクロールや文字選択が起きないようにする */
+body.touch-mode #field {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   touch-action: none;
 }
-body.touch-mode .skill-icon { cursor: pointer; }
-body.touch-mode .skill-icon .icon-circle { width: 54px; height: 54px; }
-body.touch-mode .skill-icon { width: 58px; }
+
+/* --- 画面下の操作ボタン（スキル / 通常攻撃） --- */
+
+body.touch-mode #touch-controls { display: flex; }
+
+/* スキルアイコンは押すボタンになる。PC ではステージに重ねているので、その位置指定を外す */
+body.touch-mode #skill-bar {
+  position: static;
+  transform: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  justify-items: center;
+}
+body.touch-mode .skill-icon { width: 100%; cursor: pointer; }
+body.touch-mode .skill-icon .icon-circle {
+  width: var(--tc-skill);
+  height: var(--tc-skill);
+  margin: 0 auto;
+}
 body.touch-mode .icon-glyph { font-size: 24px; }
 body.touch-mode .ct-text { font-size: 17px; }
 body.touch-mode .icon-name { font-size: 10px; }
-body.touch-mode .skill-icon.tapped .icon-circle { animation: tcTap 0.18s ease-out; }
 
-/* --- 操作ボタン --- */
-
-body.touch-mode {
-  --tc-size: 62px;
-  --tc-gap: 8px;
-}
-
-.tc-cluster {
-  display: grid;
-  gap: var(--tc-gap);
-}
-
-/* 左手側: ◀ ▶ / ガード 回避 の2×2 */
-.tc-left { grid-template-columns: repeat(2, var(--tc-size)); }
+.tc-attacks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .tc-btn {
-  width: var(--tc-size);
-  height: var(--tc-size);
+  height: var(--tc-attack);
   padding: 0;
-  border-radius: 50%;
+  border-radius: calc(var(--tc-attack) / 2);
   font-family: var(--serif);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: var(--text);
-  background: radial-gradient(circle at 35% 30%, #3a2d4a, #140d1c 75%);
-  border: 2px solid var(--border-gold);
+  color: #ffd2d2;
+  background: radial-gradient(circle at 35% 30%, #5a2230, #1d0a10 75%);
+  border: 2px solid #d9354a;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7), inset 0 0 12px rgba(0, 0, 0, 0.6);
   cursor: pointer;
 }
 
-.tc-move { font-size: 22px; }
-
-.tc-guard {
-  border-color: #6fd3d3;
-  color: #bff0f0;
-}
-.tc-guard.active {
-  background: radial-gradient(circle at 35% 30%, #2f8d8d, #0c3a3d 75%);
-  box-shadow: 0 0 16px rgba(111, 211, 211, 0.6), inset 0 0 12px rgba(0, 0, 0, 0.5);
-}
-
-.tc-dodge { border-color: var(--accent); color: var(--accent-bright); }
-
-/* 必中を受けて回避できない間 */
-.tc-dodge.unavailable {
-  opacity: 0.35;
-  filter: grayscale(0.8);
-}
-
-.tc-attack {
-  border-color: #d9354a;
-  color: #ffd2d2;
-  background: radial-gradient(circle at 35% 30%, #5a2230, #1d0a10 75%);
-}
-
-.tc-btn.tapped { animation: tcTap 0.18s ease-out; }
+.tc-btn.tapped,
+.icon-circle.tapped { animation: tcTap 0.18s ease-out; }
 
 @keyframes tcTap {
   0%   { transform: scale(0.88); filter: brightness(1.8); }
   100% { transform: scale(1); filter: none; }
 }
 
-/* --- 横向き: [左手ボタン] [ステージ] [右手ボタン] --- */
+.tc-hint {
+  font-size: 11px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* --- 横向き: 高さが貴重なので、ボタンは1列にまとめてステージを横に広げる --- */
 
 @media (orientation: landscape) {
+  body.touch-mode { --tc-skill: 44px; --tc-attack: 46px; }
+
   body.touch-mode[data-screen="battle"] {
-    padding: 4px max(6px, env(safe-area-inset-right)) 4px max(6px, env(safe-area-inset-left));
+    padding: 2px max(6px, env(safe-area-inset-right)) 2px max(6px, env(safe-area-inset-left));
   }
   /* 高さが足りないので、見出しは隠してステージに回す */
   body.touch-mode[data-screen="battle"] #app-header { display: none; }
 
+  body.touch-mode #battle.panel { padding-top: 2px; padding-bottom: 2px; }
   body.touch-mode #round-indicator {
     margin: 0 0 2px;
     font-size: 11px;
     text-align: center;
   }
+  body.touch-mode #field { padding: 4px; }
 
-  body.touch-mode #field {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 6px;
-    padding: 4px;
-  }
-
-  /* ボタンのまとまりを、#field のグリッドに直接並べる */
-  body.touch-mode #touch-controls { display: contents; }
-  body.touch-mode .tc-left { grid-column: 1; grid-row: 1; justify-self: center; }
-  body.touch-mode #stage { grid-column: 2; grid-row: 1; }
-  body.touch-mode .tc-right {
-    grid-column: 3;
-    grid-row: 1;
-    justify-self: center;
-    grid-template-columns: var(--tc-size);
-  }
-
-  /* 左右にボタンの列を残しつつ、高さいっぱいまでステージを広げる */
   body.touch-mode #stage {
-    width: min(calc(100vw - 2 * (2 * var(--tc-size) + 3 * var(--tc-gap)) - 30px), calc((100vh - 34px) * 1.5));
-    width: min(calc(100vw - 2 * (2 * var(--tc-size) + 3 * var(--tc-gap)) - 30px), calc((100dvh - 34px) * 1.5));
+    aspect-ratio: auto;
+    height: calc(100vh - 104px);
+    height: calc(100dvh - 104px);
   }
+  /* 横長のステージでマスの間隔が開きすぎないよう、高さに合わせて止める */
+  body.touch-mode #lane-field { max-width: min(68%, 100vh); }
+  body.touch-mode #player-weapon { width: 15%; }
+
+  body.touch-mode #touch-controls {
+    align-items: flex-start;
+    gap: 14px;
+    margin-top: 5px;
+  }
+  body.touch-mode #skill-bar { flex: 4; gap: 6px; }
+  body.touch-mode .tc-attacks { flex: 3; gap: 8px; }
+  body.touch-mode .icon-glyph { font-size: 20px; }
+  body.touch-mode .ct-text { font-size: 14px; }
+  body.touch-mode .icon-name { -webkit-line-clamp: 1; margin-top: 1px; }
+  .tc-hint { display: none; }
 }
 
-/* --- 縦向き: ステージを縦長にして、その下にボタン --- */
+/* --- 縦向き: ステージを縦長にして、その下に スキル / 通常攻撃 の2段 --- */
 
 @media (orientation: portrait) {
+  body.touch-mode { --tc-skill: 56px; --tc-attack: 54px; }
+
   body.touch-mode[data-screen="battle"] {
     padding: 6px max(6px, env(safe-area-inset-right)) 10px max(6px, env(safe-area-inset-left));
   }
@@ -276,25 +261,17 @@ body.touch-mode {
   body.touch-mode #stage {
     aspect-ratio: 3 / 4;
     margin: 0 auto;
-    width: min(100%, calc((100vh - 250px) * 0.75));
-    width: min(100%, calc((100dvh - 250px) * 0.75));
+    width: min(100%, calc((100vh - 278px) * 0.75));
+    width: min(100%, calc((100dvh - 278px) * 0.75));
   }
 
   body.touch-mode #touch-controls {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 10px;
+    flex-direction: column;
+    gap: 8px;
     margin-top: 10px;
   }
-
-  /* 右手側: 突き 横振り / 縦振り（横長） */
-  body.touch-mode .tc-right { grid-template-columns: repeat(2, var(--tc-size)); }
-  body.touch-mode .tc-right .tc-btn:last-child {
-    grid-column: 1 / -1;
-    width: auto;
-    border-radius: calc(var(--tc-size) / 2);
-  }
+  body.touch-mode #skill-bar { gap: 6px; }
+  body.touch-mode .tc-attacks { gap: 10px; }
 
   /* 縦長ステージでは敵が大きく見えすぎるので少し下げ、足元のマスと揃える */
   body.touch-mode .actor.enemy { height: 50%; }
@@ -332,28 +309,4 @@ body.touch-mode {
   .popup.dodge, .popup.flinch, .popup.miss { font-size: 18px; }
 
   .lane-cell { height: 20px; }
-}
-
-/* 横向きのスマホはステージの高さが特に低いので、スキルアイコンをさらに小さくする */
-@media (max-height: 500px) {
-  body.touch-mode .skill-icon { width: 50px; }
-  body.touch-mode .skill-icon .icon-circle { width: 44px; height: 44px; }
-  body.touch-mode .icon-glyph { font-size: 20px; }
-  body.touch-mode .ct-text { font-size: 14px; }
-  body.touch-mode #skill-bar { gap: 4px; }
-}
-
-/* 横向きはステージ左端のスキルアイコンが HP バーの端に掛かるので、HUD を内側へ寄せる */
-@media (orientation: landscape) and (max-height: 500px) {
-  body.touch-mode .hud,
-  body.touch-mode .hud.enemy { padding-left: 13%; padding-right: 13%; }
-}
-
-/* 小型スマホの横向き（高さ420px未満）はステージがさらに低く、4つのアイコンと名前が収まらない。
-   名前を省いて丸アイコンだけにする（何のスキルかは頭文字と、戦闘前の装備画面で確認できる） */
-@media (orientation: landscape) and (max-height: 420px) {
-  body.touch-mode .icon-name { display: none; }
-  body.touch-mode .skill-icon { width: 44px; }
-  body.touch-mode .skill-icon .icon-circle { width: 42px; height: 42px; }
-  body.touch-mode #skill-bar { gap: 6px; left: 1.5%; }
 }
